@@ -55,11 +55,20 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 #low-hp.on{animation:lowPulse 1.15s ease-in-out infinite}
 @keyframes lowPulse{0%,100%{opacity:.2}50%{opacity:.65}}
 #gold-flash{position:fixed;inset:0;pointer-events:none;z-index:12;background:radial-gradient(ellipse at center, transparent 55%, rgba(226,178,62,.5) 100%);opacity:0}
+#blood-flash{position:fixed;inset:0;pointer-events:none;z-index:12;background:radial-gradient(ellipse at center, transparent 40%, rgba(190,10,26,.6) 100%);opacity:0}
+#blood-buff{position:fixed;bottom:140px;left:calc(50% - 252px);transform:translateX(-50%);z-index:14;display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#blood-buff.on{display:flex;animation:bloodPulse 1.15s ease-in-out infinite}
+@keyframes bloodPulse{0%,100%{filter:drop-shadow(0 0 5px rgba(255,40,60,.5))}50%{filter:drop-shadow(0 0 15px rgba(255,40,60,.95))}}
+#blood-buff .bl-label{font-size:9px;letter-spacing:3px;color:#ff8f98;font-weight:700;text-shadow:0 1px 3px #000}
+#blood-buff .bl-bar{width:112px;height:6px;background:rgba(20,4,8,.85);border:1px solid #7a1a24;border-radius:4px;overflow:hidden}
+#blood-buff .bl-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7a0a14,#ff2a3a 60%,#ff8f98);box-shadow:0 0 8px rgba(255,40,60,.8)}
+#blood-buff .bl-secs{font-size:9px;color:#e8b4ba;letter-spacing:1px;font-variant-numeric:tabular-nums}
 #dmg-layer{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .dmg{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:19px;color:#ffe9c4;text-shadow:0 2px 2px #000,0 0 7px rgba(0,0,0,.65);animation:dmgRise .85s ease-out forwards;white-space:nowrap;font-family:Georgia,serif}
 .dmg.crit{color:#ffb13c;font-size:26px;letter-spacing:1px}
 .dmg.hurt{color:#ff5a45;font-size:23px}
 .dmg.heal{color:#7dff8a;font-size:16px}
+.dmg.blood{color:#ff5560;font-size:15px}
 .dmg.xp{color:#9fd3ff;font-size:13px}
 .dmg.gold{color:#ffd76a;font-size:14px}
 @keyframes dmgRise{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}12%{opacity:1;transform:translate(-50%,-62%) scale(1.13)}100%{opacity:0;transform:translate(-50%,-195%) scale(1)}}
@@ -203,6 +212,8 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 <div id="vignette"></div>
 <div id="low-hp"></div>
 <div id="gold-flash"></div>
+<div id="blood-flash"></div>
+<div id="blood-buff"><span class="bl-label">BLOODLUST</span><div class="bl-bar"><i id="blood-fill"></i></div><span class="bl-secs" id="blood-secs">10.0s</span></div>
 <div id="dmg-layer"></div>
 <div id="bar-layer"></div>
 <div id="toast-layer"></div>
@@ -214,7 +225,7 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
     <div class="game-tag">A Diablo-style roguelike — choose your champion</div>
     <div class="class-row" id="class-row"></div>
     <button class="btn" id="btn-start">⚔ Begin the Descent</button>
-    <div class="controls" style="color:#3f6f46">Demo mode starts with the AI at the helm — press any key or click to take over<br></div><div class="controls"><b>WASD</b> move &nbsp;·&nbsp; <b>Mouse</b> aim &nbsp;·&nbsp; <b>LMB</b> attack &nbsp;·&nbsp; <b>Space / RMB</b> skill &nbsp;·&nbsp; <b>Shift</b> dash &nbsp;·&nbsp; <b>1 / 2</b> potions &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>Esc</b> pause</div>
+    <div class="controls" style="color:#3f6f46">Demo mode starts with the AI at the helm — press any key or click to take over<br></div><div class="controls"><b>WASD</b> move &nbsp;·&nbsp; <b>Mouse</b> aim &nbsp;·&nbsp; <b>LMB</b> attack &nbsp;·&nbsp; <b>Space / RMB</b> skill &nbsp;·&nbsp; <b>Shift</b> dash &nbsp;·&nbsp; <b>1 / 2</b> potions &nbsp;·&nbsp; red sigils grant <b>bloodlust</b> &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>Esc</b> pause</div>
   </div>
 </div>
 
@@ -333,6 +344,12 @@ const ENEMY_CFG={
   boss:{name:'THE EMBER KING', color:0xc2481f, hp:640, dmg:32, speed:2.45, r:1.5, scale:2.55, xp:420, gold:[70,110], weapon:'sword', boss:true}
 };
 function xpFor(level){ return 50+(level-1)*48; }
+/* blood powerup tuning */
+const BLOOD_DUR=10;      // seconds granted per sigil
+const BLOOD_MAX=20;      // hard cap when stacking sigils
+const BLOOD_DMG=1.3;     // damage multiplier while bloodlusted
+const BLOOD_HASTE=0.62;  // attack cooldown multiplier
+const BLOOD_STEAL=0.18;  // fraction of damage dealt returned as health
 
 /* ---------- audio ---------- */
 const AudioSys={
@@ -349,6 +366,7 @@ const AudioSys={
   hurt(){ this.tone({freq:110,slide:38,type:'sawtooth',dur:0.28,gain:0.4}); this.noise({dur:0.18,freq:260,slide:90,gain:0.3}); },
   pickup(){ this.tone({freq:840,type:'triangle',dur:0.07,gain:0.16}); this.tone({freq:1260,type:'triangle',dur:0.12,gain:0.15,delay:0.07}); },
   essence(){ [660,880,1320,1760].forEach((f,i)=>this.tone({freq:f,type:'triangle',dur:0.09,gain:0.13,delay:i*0.06})); },
+  blood(){ this.tone({freq:62,slide:38,type:'sawtooth',dur:0.55,gain:0.42}); this.tone({freq:180,slide:420,type:'sine',dur:0.4,gain:0.22,delay:0.06}); [330,495,660].forEach((f,i)=>this.tone({freq:f,type:'triangle',dur:0.16,gain:0.1,delay:0.14+i*0.07})); },
   levelup(){ [523,659,784,1046,1318].forEach((f,i)=>this.tone({freq:f,type:'triangle',dur:0.16,gain:0.2,delay:i*0.09})); this.noise({dur:0.5,freq:2500,gain:0.05,delay:0.1}); },
   fireball(){ this.noise({dur:0.4,freq:2800,slide:280,gain:0.26,type:'lowpass'}); this.tone({freq:320,slide:70,type:'sine',dur:0.4,gain:0.22}); },
   dash(){ this.noise({dur:0.2,freq:600,slide:2200,gain:0.18,type:'highpass'}); },
@@ -638,7 +656,7 @@ const G={
   player:null, enemies:[], loots:[], projectiles:[], rings:[],
   wave:0, kills:0, gold:0, time:0,
   waveTimer:0, wavePending:false,
-  deathT:0, shake:0, hurtFlash:0, goldFlash:0,
+  deathT:0, shake:0, hurtFlash:0, goldFlash:0, bloodFlash:0,
   mouseDown:false, skillPressed:false,
   ai:true, autoReviveTimer:null
 };
@@ -654,7 +672,7 @@ function makePlayer(classKey){
     maxHp:cfg.hp, hp:cfg.hp, maxMana:cfg.mana, mana:cfg.mana,
     atk:cfg.atk, speed:cfg.speed, crit:cfg.crit, range:cfg.range, cd:cfg.cd,
     level:1, xp:0, xpNext:xpFor(1), gold:0,
-    potions:3, manaPotions:2,
+    potions:3, manaPotions:2, bloodT:0, bloodAura:null, bloodLight:null,
     attackCd:0, skillCd:0, dashCd:0, iFrames:0, dashTime:0,
     swingT:1, swingDur:cfg.swingDur||0.4, walkPhase:0, facing:0, pendingStrike:null,
     aim:new THREE.Vector3(0,0,10), moving:false, dead:false, isMage:cfg.weapon==='staff'
@@ -790,6 +808,18 @@ function dropEssence(x,z,kind){
   a.scale.set(1.7,1.7,1); m.add(a);
   G.loots.push({kind:'essence',essence:kind,mesh:m,x,z,bob:rand(0,TAU)});
 }
+function dropBlood(x,z){
+  const g=new THREE.Group();
+  const gem=new THREE.Mesh(new THREE.IcosahedronGeometry(0.34,0),new THREE.MeshStandardMaterial({color:0xc4121e,emissive:0xff2233,emissiveIntensity:0.95,metalness:0.45,roughness:0.18}));
+  gem.castShadow=true; g.add(gem);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.035,6,26),new THREE.MeshStandardMaterial({color:0x5e0a12,emissive:0xff3344,emissiveIntensity:0.7,metalness:0.7,roughness:0.35}));
+  ring.rotation.x=Math.PI/2; g.add(ring);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2a3a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.65}));
+  glow.scale.set(2.1,2.1,1); g.add(glow);
+  const light=new THREE.PointLight(0xff2a3a,1.1,5.5,2); g.add(light);
+  g.position.set(x,0.46,z); scene.add(g);
+  G.loots.push({kind:'blood',mesh:g,x,z,bob:rand(0,TAU),gem,ring,light});
+}
 function dropLoot(e){
   const g=e.gold;
   let total=randi(g[0],g[1]);
@@ -802,6 +832,8 @@ function dropLoot(e){
   const potionChance=e.elite?1:(e.boss?1:0.34);
   if(Math.random()<potionChance) dropPotion(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6),false);
   if(Math.random()<(e.elite?0.85:0.2)) dropPotion(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6),true);
+  const bloodChance=e.boss?1:(e.elite?0.5:0.08);
+  if(Math.random()<bloodChance) dropBlood(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6));
   const essenceChance=e.boss?1:(e.elite?0.6:0.11);
   if(Math.random()<essenceChance){
     const kinds=['atk','vit','swift'];
@@ -834,6 +866,15 @@ function flashGold(){ G.goldFlash=1; }
 
 function damageEnemy(e,amount,crit){
   if(!e||e.dying>0) return;
+  const p=G.player;
+  if(p&&p.bloodT>0){
+    amount=Math.max(1,Math.round(amount*BLOOD_DMG));
+    if(p.hp<p.maxHp&&!p.dead){
+      const steal=Math.max(1,Math.round(amount*BLOOD_STEAL));
+      const healed=Math.min(p.maxHp-p.hp,steal);
+      if(healed>0){ p.hp+=healed; floatText(p.group.position,'+'+healed,'blood'); }
+    }
+  }
   e.hp-=amount; e.flash=0.14; e.lastHit=G.time;
   if(!e.showBar){ e.showBar=true; e.bar.style.opacity='1'; }
   spawnParticles(new THREE.Vector3(e.x,1.2,e.z),crit?0xffb13c:0xc04030,crit?10:6,{speed:3.6,life:0.5,size:0.9,grav:6});
@@ -885,11 +926,69 @@ function addXP(v){
   }
 }
 
+/* ---------- bloodlust powerup ---------- */
+function makeBloodAura(){
+  const grp=new THREE.Group();
+  for(let i=0;i<3;i++){
+    const r=new THREE.Mesh(new THREE.TorusGeometry(0.62+i*0.11,0.022,4,30),
+      new THREE.MeshBasicMaterial({color:i===0?0xff2a3a:0xa80e18,transparent:true,opacity:0.7-i*0.16,depthWrite:false,blending:THREE.AdditiveBlending}));
+    r.rotation.x=-Math.PI/2; r.position.y=0.18+i*0.5; grp.add(r); r.userData.spin=0.9+i*0.5;
+  }
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2233,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.42}));
+  glow.scale.set(2.9,2.9,1); glow.position.y=0.9; grp.add(glow);
+  const light=new THREE.PointLight(0xff2233,1.4,6.5,2); light.position.y=1.2; grp.add(light);
+  grp.userData.glow=glow; grp.userData.light=light;
+  return grp;
+}
+function grantBloodlust(){
+  const p=G.player; if(!p) return;
+  const stacking=p.bloodT>0;
+  p.bloodT=Math.min(BLOOD_MAX,Math.max(p.bloodT,0)+BLOOD_DUR);
+  if(!p.bloodAura){ p.bloodAura=makeBloodAura(); p.group.add(p.bloodAura); }
+  if(p.heroLight) p.heroLight.color.setHex(0xff8a6a);
+  G.bloodFlash=1; flashVignette();
+  AudioSys.blood(); shake(0.3);
+  toast(stacking?'BLOOD SIGIL — bloodlust stacked to '+Math.round(p.bloodT)+'s':'BLOOD SIGIL — bloodlust for '+BLOOD_DUR+'s');
+  floatText(p.group.position,'BLOODLUST','blood');
+  spawnParticles(p.group.position.clone().setY(1.1),0xff2a3a,26,{speed:4.2,life:0.8,size:1.2,grav:2.2,upBias:1.1});
+  spawnRing(p.group.position.x,p.group.position.z,0xff2a3a,3.4);
+  spawnRing(p.group.position.x,p.group.position.z,0xa80e18,2.4);
+}
+function updateBloodlust(dt){
+  const p=G.player; if(!p) return;
+  if(p.bloodT>0){
+    p.bloodT=Math.max(0,p.bloodT-dt);
+    const a=p.bloodAura;
+    if(a){
+      a.children.forEach(c=>{ if(c.userData.spin) c.rotation.z+=dt*c.userData.spin; });
+      a.userData.glow.material.opacity=0.3+Math.sin(globalTime*5.5)*0.14;
+      a.userData.light.intensity=1.15+Math.sin(globalTime*7)*0.35;
+      a.position.y=Math.sin(globalTime*2.2)*0.05;
+    }
+    // a wisp of ember blood trailing the champion
+    if(Math.random()<dt*14){
+      spawnParticles(p.group.position.clone().setY(0.5+Math.random()*1.2),0xff3344,1,{speed:0.7,life:0.55,size:0.55,grav:-1.2,upBias:1.4});
+    }
+    if(p.bloodT<=0) endBloodlust(p);
+  }
+}
+function endBloodlust(p){
+  p.bloodT=0;
+  if(p.heroLight) p.heroLight.color.setHex(0xffd9a0);
+  if(p.bloodAura){
+    p.group.remove(p.bloodAura);
+    p.bloodAura.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material&&o.material.dispose) o.material.dispose(); });
+    p.bloodAura=null;
+  }
+  toast('Bloodlust fades');
+  AudioSys.tone({freq:220,slide:90,type:'sine',dur:0.3,gain:0.16});
+}
+
 /* ---------- player actions ---------- */
 function tryAttack(){
   const p=G.player;
   if(!p||p.dead||p.attackCd>0||G.state!=='playing') return;
-  p.attackCd=p.cd; p.swingT=0;
+  p.attackCd=p.cd*(p.bloodT>0?BLOOD_HASTE:1); p.swingT=0;
   const aim=p.aim;
   const ang=Math.atan2(aim.x-p.group.position.x,aim.z-p.group.position.z);
   p.facing=ang;
@@ -1136,6 +1235,7 @@ function updatePlaying(dt){
   updateEnemies(dt);
   updateProjectiles(dt);
   updateLoot(dt);
+  updateBloodlust(dt);
   updateRings(dt);
   updateParticles(dt);
   updateTorches(dt);
@@ -1147,6 +1247,7 @@ function updatePlaying(dt){
   // regen vignette / flashes
   G.hurtFlash=Math.max(0,G.hurtFlash-dt*2.6);
   G.goldFlash=Math.max(0,G.goldFlash-dt*1.8);
+  G.bloodFlash=Math.max(0,G.bloodFlash-dt*1.6);
   updateHUD(dt);
 }
 function easeOutCubic(t){ return 1-Math.pow(1-t,3); }
@@ -1432,11 +1533,13 @@ function updateLoot(dt){
     if(d<2.6&&d>0.001){ const ldx=p.group.position.x-l.x, ldz=p.group.position.z-l.z; l.x+=ldx/d*dt*7.5; l.z+=ldz/d*dt*7.5; l.mesh.position.x=l.x; l.mesh.position.z=l.z; }
     l.mesh.position.y=0.3+Math.sin(l.bob)*0.12;
     l.mesh.rotation.y=l.bob*0.9; if(l.kind==='coin') l.mesh.rotation.y=l.bob*1.6;
+    if(l.kind==='blood'){ l.gem.rotation.y=l.bob*1.8; l.gem.rotation.x=l.bob*0.6; l.ring.rotation.z=l.bob*0.7; l.light.intensity=0.85+Math.sin(l.bob*1.5)*0.35; }
     if(d<1.0){
       scene.remove(l.mesh); G.loots.splice(i,1);
       if(l.kind==='coin'){ G.gold+=l.value; p.gold+=l.value; floatText(l.mesh.position,'+'+l.value+'g','gold'); AudioSys.pickup(); }
       else if(l.kind==='hp'){ if(p.potions<9){ p.potions++; toast('+1 Health Potion'); } else G.gold+=1; AudioSys.pickup(); }
       else if(l.kind==='mana'){ if(p.manaPotions<6){ p.manaPotions++; toast('+1 Mana Potion'); } else G.gold+=2; AudioSys.pickup(); }
+      else if(l.kind==='blood'){ grantBloodlust(); }
       else if(l.kind==='essence'){
         if(l.essence==='atk'){ p.atk=Math.round(p.atk*1.12+1); toast('+12% Damage'); }
         else if(l.essence==='vit'){ p.maxHp+=30; p.hp=Math.min(p.maxHp,p.hp+30); toast('+30 Max Health'); }
@@ -1509,7 +1612,7 @@ function drawMinimap(){
   mmCtx.fillStyle='rgba(140,130,110,0.6)';
   for(const c of colliders){ if(c.r>2) continue; mmCtx.beginPath(); mmCtx.arc(w2(c.x),w2(c.z),Math.max(1.6,c.r*s*0.85),0,TAU); mmCtx.fill(); }
   for(const l of G.loots){
-    mmCtx.fillStyle=l.kind==='coin'?'#ffd76a':(l.kind==='essence'?'#4fc3ff':'#7dff8a');
+    mmCtx.fillStyle=l.kind==='coin'?'#ffd76a':(l.kind==='essence'?'#4fc3ff':(l.kind==='blood'?'#ff2a3a':'#7dff8a'));
     mmCtx.beginPath(); mmCtx.arc(w2(l.x),w2(l.z),2.2,0,TAU); mmCtx.fill();
   }
   for(const e of G.enemies){
@@ -1549,6 +1652,13 @@ function updateHUD(dt){
   // flashes
   $('vignette').style.opacity=(G.hurtFlash*0.9).toFixed(2);
   $('gold-flash').style.opacity=(G.goldFlash*0.75).toFixed(2);
+  $('blood-flash').style.opacity=(G.bloodFlash*0.8).toFixed(2);
+  const bb=$('blood-buff');
+  if(p.bloodT>0){
+    bb.classList.add('on');
+    $('blood-fill').style.width=clamp(p.bloodT/BLOOD_MAX*100,0,100)+'%';
+    $('blood-secs').textContent=p.bloodT.toFixed(1)+'s';
+  } else bb.classList.remove('on');
   $('low-hp').classList.toggle('on',p.hp<p.maxHp*0.3&&!p.dead);
   // enemy bars
   for(const e of G.enemies){
@@ -1584,7 +1694,7 @@ function startGame(classKey){
   G.player=makePlayer(classKey);
   G.wave=0; G.kills=0; G.gold=0; G.time=0;
   G.wavePending=false; G.waveTimer=0; G.shake=0; G.hurtFlash=0; G.goldFlash=0;
-  G.deathT=0; G.waveActive=false;
+  G.deathT=0; G.waveActive=false; G.bloodFlash=0;
   G.mouseDown=false;
   const cfg=CLASSES[classKey];
   $('class-name').textContent=cfg.name.toUpperCase();
@@ -2113,6 +2223,12 @@ const dbg={
   stripHide(){ hideStrip(); return true; },
   stripClose(){ hideStrip(); return true; },
   stripView(){ return stripView; },
+  /* ---- game / blood powerup helpers (demo + QA) ---- */
+  blood(){ grantBloodlust(); return G.player?G.player.bloodT:null; },
+  bloodAt(x,z){ dropBlood(x===undefined?G.player.group.position.x+1.6:x, z===undefined?G.player.group.position.z+0.6:z); return G.loots.filter(l=>l.kind==='blood').length; },
+  bloodTime(){ return G.player?G.player.bloodT:null; },
+  clearBlood(){ if(G.player) endBloodlust(G.player); return true; },
+  state(){ return G.player?{hp:Math.round(G.player.hp),maxHp:G.player.maxHp,atk:G.player.atk,bloodT:+G.player.bloodT.toFixed(2),cd:G.player.cd,attackCd:+G.player.attackCd.toFixed(2),loot:G.loots.map(l=>l.kind),wave:G.wave,kills:G.kills}:null; },
   stepBack(){ poseStep(-1); },
   stepBack2(){ poseStep(-2); },
   info(){ return POSE?{ model:POSE.model, anim:POSE.anim, dist:POSE.dist, yaw:POSE.yaw*180/Math.PI, elev:POSE.elev*180/Math.PI }:null; }
