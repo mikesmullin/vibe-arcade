@@ -44,6 +44,7 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 /* AI indicator & button */
 #ai-indicator{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:3px;color:#cdbbe0;opacity:0;text-transform:uppercase;pointer-events:none;animation:aiPulse 2.1s ease-in-out infinite}
 #ai-indicator.on{opacity:.85}
+#ai-indicator:not(.on){opacity:0;animation:none}
 @keyframes aiPulse{0%,100%{opacity:.4}50%{opacity:.9}}
 #ai-btn{position:absolute;top:50px;right:16px;pointer-events:auto;cursor:pointer;font-family:inherit;font-size:11px;letter-spacing:2px;color:#c9b37a;background:rgba(20,14,26,.86);border:1px solid #4a3a22;border-radius:20px;padding:7px 16px;backdrop-filter:blur(3px);transition:all .18s ease}
 #ai-btn:hover{color:#f2d98c;border-color:#8a6a34}
@@ -192,6 +193,34 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 .pause-box{text-align:center}
 .pause-title{font-size:44px;letter-spacing:12px;color:#e8d5a0;text-shadow:0 0 30px rgba(226,178,62,.4),0 4px 8px #000;margin-bottom:26px}
 .pause-btns{display:flex;flex-direction:column;gap:12px;align-items:center}
+
+/* ---------- Rest / Shop between waves ---------- */
+#screen-shop{background:radial-gradient(ellipse at 50% 26%, rgba(46,26,12,0.72) 0%, rgba(14,8,6,0.82) 55%, rgba(5,3,4,0.92) 100%);backdrop-filter:blur(2px)}
+.shop-box{text-align:center;max-width:1020px;width:min(94vw,1020px);animation:fadeIn .5s ease}
+.shop-kicker{font-size:11px;letter-spacing:6px;color:#c79b53;text-transform:uppercase;margin-bottom:6px}
+.shop-title{font-size:44px;letter-spacing:12px;font-weight:900;color:#f2d98c;text-shadow:0 0 32px rgba(255,150,40,.5),0 4px 10px #000;margin:0 0 4px}
+.shop-sub{color:#8f7a55;letter-spacing:3px;font-size:11px;text-transform:uppercase;margin-bottom:14px}
+.shop-gold{display:inline-flex;align-items:center;gap:10px;font-size:25px;font-weight:800;color:#ffd76a;text-shadow:0 0 14px rgba(255,190,70,.5),0 2px 2px #000;letter-spacing:1px;margin-bottom:16px;background:rgba(20,12,6,.7);border:1px solid #4a3a22;border-radius:999px;padding:8px 22px}
+.shop-gold .coin-ico{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,#d4a02e 60%,#7a5210);box-shadow:0 0 10px rgba(255,200,80,.7)}
+.shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.shop-item{background:linear-gradient(180deg,rgba(36,24,18,.94),rgba(16,10,8,.95));border:1px solid #4a3a22;border-radius:12px;padding:12px 12px 11px;display:flex;flex-direction:column;gap:6px;text-align:left;transition:transform .14s,border-color .14s,box-shadow .14s}
+.shop-item:hover{transform:translateY(-3px);border-color:#8a6a34;box-shadow:0 0 22px rgba(212,162,76,.22)}
+.si-top{display:flex;align-items:center;gap:8px}
+.si-ic{font-size:22px;line-height:1;filter:drop-shadow(0 1px 2px #000)}
+.si-name{font-size:14px;font-weight:800;color:#f0d78c;letter-spacing:1.5px;text-transform:uppercase}
+.si-owned{margin-left:auto;font-size:10px;letter-spacing:1px;color:#c79b53;background:rgba(212,162,76,.12);border:1px solid #4a3a22;border-radius:8px;padding:2px 7px;white-space:nowrap}
+.si-desc{font-size:11px;color:#c3b69b;line-height:1.4;min-height:30px}
+.si-buy{pointer-events:auto;cursor:pointer;font-family:inherit;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;font-size:12px;color:#0c0906;background:linear-gradient(180deg,#f2c96a,#b9832e);border:1px solid #7a5a1e;border-radius:8px;padding:8px 10px;box-shadow:0 0 14px rgba(226,178,62,.28);transition:filter .13s,transform .13s}
+.si-buy:hover:not(:disabled){filter:brightness(1.14);transform:translateY(-1px)}
+.si-buy:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.6)}
+.si-key{color:#8a6a34;font-size:9px;letter-spacing:1px;margin-left:6px;font-weight:700}
+.shop-foot{display:flex;align-items:center;justify-content:center;gap:16px}
+#btn-descend{pointer-events:auto;cursor:pointer;font-family:inherit;font-weight:800;letter-spacing:4px;text-transform:uppercase;font-size:16px;color:#0c0906;background:linear-gradient(180deg,#f2c96a,#b9832e);border:1px solid #7a5a1e;border-radius:10px;padding:14px 34px;box-shadow:0 0 32px rgba(226,178,62,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:filter .15s,transform .15s}
+#btn-descend:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.shop-hint{font-size:10px;letter-spacing:2px;color:#6f6149;text-transform:uppercase}
+.shop-boons{grid-column:1/-1;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;font-size:10px;letter-spacing:1.5px;color:#9a8c71;text-transform:uppercase}
+.shop-boons b{color:#f0d78c}
+@media (max-width:860px){ .shop-grid{grid-template-columns:repeat(2,1fr)} .shop-title{font-size:30px} }
 </style>
 </head>
 <body>
@@ -269,6 +298,22 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
     </div>
   </div>
 </div>
+
+<div id="screen-shop" class="screen hidden">
+  <div class="shop-box">
+    <div class="shop-kicker">✦ The Ember Rest ✦</div>
+    <h2 class="shop-title">WAVE CLEARED</h2>
+    <div class="shop-sub" id="shop-sub">The tomb holds its breath…</div>
+    <div class="shop-gold"><span class="coin-ico"></span><span id="shop-gold">0</span></div>
+    <div class="shop-grid" id="shop-grid"></div>
+    <div class="shop-boons" id="shop-boons"></div>
+    <div class="shop-foot">
+      <button id="btn-descend">Descend → Wave 2</button>
+      <span class="shop-hint">Space / Enter</span>
+    </div>
+  </div>
+</div>
+
 <div id="pose-panel" class="hidden">
   <div class="pose-title">POSE · <span class="pose-model-name" id="pose-model-label">CRUSADER</span></div>
   <div class="pose-row">
@@ -684,7 +729,8 @@ const G={
   waveTimer:0, wavePending:false,
   deathT:0, shake:0, hurtFlash:0, goldFlash:0, bloodFlash:0,
   mouseDown:false, skillPressed:false,
-  ai:true, autoReviveTimer:null, god:false, frozen:false, aimLock:null, enemyHold:false, xpLock:false, lootLock:false
+  ai:true, autoReviveTimer:null, god:false, frozen:false, aimLock:null, enemyHold:false, xpLock:false, lootLock:false,
+  boons:{hp:0,atk:0,cdr:0}, shopTimer:null
 };
 let selectedClass='crusader';
 
@@ -699,7 +745,7 @@ function makePlayer(classKey){
     atk:cfg.atk, speed:cfg.speed, crit:cfg.crit, range:cfg.range, cd:cfg.cd,
     level:1, xp:0, xpNext:xpFor(1), gold:0,
     potions:3, manaPotions:2, bloodT:0, bloodAura:null, bloodLight:null,
-    attackCd:0, skillCd:0, dashCd:0, iFrames:0, dashTime:0,
+    attackCd:0, skillCd:0, dashCd:0, iFrames:0, dashTime:0, cdr:0,
     swingT:1, swingDur:cfg.swingDur||0.4, walkPhase:0, facing:0, pendingStrike:null,
     aim:new THREE.Vector3(0,0,10), moving:false, dead:false, isMage:cfg.weapon==='staff'
   };
@@ -1070,7 +1116,7 @@ function endBloodlust(p){
 function tryAttack(){
   const p=G.player;
   if(!p||p.dead||p.attackCd>0||G.state!=='playing') return;
-  p.attackCd=p.cd*(p.bloodT>0?BLOOD_HASTE:1); p.swingT=0;
+  p.attackCd=p.cd*(1-p.cdr)*(p.bloodT>0?BLOOD_HASTE:1); p.swingT=0;
   const aim=p.aim;
   const ang=Math.atan2(aim.x-p.group.position.x,aim.z-p.group.position.z);
   p.facing=ang;
@@ -1111,7 +1157,7 @@ function trySkill(){
   if(!p||p.dead||p.skillCd>0||G.state!=='playing') return;
   if(p.cls==='crusader'){
     if(p.mana<25){ toast('Not enough mana'); return; }
-    p.mana-=25; p.skillCd=6;
+    p.mana-=25; p.skillCd=6*(1-p.cdr);
     AudioSys.whirlwind(); shake(0.4);
     spawnParticles(p.group.position.clone().setY(1.1),0xa8c8ff,26,{speed:7,life:0.55,size:1.3,grav:1.8,upBias:0.5});
     spawnRing(p.group.position.x,p.group.position.z,0xd4a24c,3.9);
@@ -1127,7 +1173,7 @@ function trySkill(){
     }
   } else if(p.cls==='rogue'){
     if(p.mana<15){ toast('Not enough mana'); return; }
-    p.mana-=15; p.skillCd=4.5;
+    p.mana-=15; p.skillCd=4.5*(1-p.cdr);
     AudioSys.dash();
     p.iFrames=0.4; p.dashTime=0.14;
     const aim=p.aim;
@@ -1142,7 +1188,7 @@ function trySkill(){
     p.facing=ang;
   } else if(p.cls==='mage'){
     if(p.mana<20){ toast('Not enough mana'); return; }
-    p.mana-=20; p.skillCd=2.3;
+    p.mana-=20; p.skillCd=2.3*(1-p.cdr);
     AudioSys.fireball();
     const aim=p.aim;
     spawnProjectile(p.group.position.x,p.group.position.z,aim.x,aim.z,Math.max(1,Math.round(p.atk*rand(2.0,2.5))),'fireball');
@@ -1151,7 +1197,7 @@ function trySkill(){
 function tryDash(){
   const p=G.player;
   if(!p||p.dead||p.dashCd>0||G.state!=='playing') return;
-  p.dashCd=3; p.iFrames=Math.max(p.iFrames,0.28); p.dashTime=0.17;
+  p.dashCd=3*(1-p.cdr); p.iFrames=Math.max(p.iFrames,0.28); p.dashTime=0.17;
   AudioSys.dash();
 }
 function tryPotion(mana){
@@ -1180,6 +1226,14 @@ function spawnRing(x,z,color,maxR){
 const keys={};
 addEventListener('keydown',e=>{
   if(e.repeat) return;
+  if(G.state==='shop'){
+    if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){ e.preventDefault(); closeShop(); return; }
+    const shopKeys={Digit1:'hpPotion',Digit2:'mpPotion',Digit3:'heal',Digit4:'boonHp',Digit5:'boonAtk',Digit6:'boonCdr'};
+    if(shopKeys[e.code]){ e.preventDefault(); shopBuy(shopKeys[e.code]); return; }
+    if(e.code==='KeyM'){ const m=AudioSys.toggleMute(); toast(m?'Sound off':'Sound on'); return; }
+    e.preventDefault();
+    return;
+  }
   const gameKeys=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','Digit1','Digit2','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
   if(gameKeys.includes(e.code)) takeoverFromAI();
   keys[e.code]=true;
@@ -1217,7 +1271,9 @@ function checkWave(){
   if(G.wavePending) return;
   const alive=G.enemies.some(e=>e.dying===0);
   if(!alive&&G.enemies.length===0){
-    G.wavePending=true; G.waveTimer=2.6;
+    G.wavePending=true; G.waveTimer=3.5;
+    banner('WAVE CLEARED','show');
+    AudioSys.wave();
   }
 }
 function nextWave(){
@@ -1237,12 +1293,107 @@ function resetCombatState(){
   clearBurns();
 }
 
+
+/* ---------- gold sink: the Ember Rest (shop between waves) ---------- */
+const SHOP_ITEMS=[
+  {id:'hpPotion', ic:'❤️', name:'Health Potion', desc:'Restore 50% health in the next fight. Drink with 1.', price:12, key:'1',
+   owned:()=>G.player?G.player.potions:0, max:()=>9, canBuy:()=>G.player&&G.player.potions<9,
+   buy:()=>{ const p=G.player; if(p.potions>=9) return 'Potion satchel full'; p.potions++; return '+1 Health Potion'; }},
+  {id:'mpPotion', ic:'✦', name:'Mana Potion', desc:'Restore 70% mana for the next fight. Drink with 2.', price:10, key:'2',
+   owned:()=>G.player?G.player.manaPotions:0, max:()=>6, canBuy:()=>G.player&&G.player.manaPotions<6,
+   buy:()=>{ const p=G.player; if(p.manaPotions>=6) return 'Mana satchel full'; p.manaPotions++; return '+1 Mana Potion'; }},
+  {id:'heal', ic:'✚', name:'Full Heal', desc:'Bathe in emberlight — restore to full health.', price:28, key:'3',
+   owned:()=>0, canBuy:()=>G.player&&G.player.hp<G.player.maxHp,
+   buy:()=>{ const p=G.player; p.hp=p.maxHp; return 'Fully healed'; }},
+  {id:'boonHp', ic:'♥', name:'Vigor Boon', desc:'+30 Max Health (and +30 now). Permanent for this run.', base:35, key:'4', boonKey:'hp',
+   owned:()=>G.boons.hp, boon:true, canBuy:()=>true,
+   buy:()=>{ const p=G.player; p.maxHp+=30; p.hp=Math.min(p.maxHp,p.hp+30); G.boons.hp++; return '+30 Max Health'; }},
+  {id:'boonAtk', ic:'⚔', name:'Might Boon', desc:'+4 Attack. Permanent for this run.', base:40, key:'5', boonKey:'atk',
+   owned:()=>G.boons.atk, boon:true, canBuy:()=>true,
+   buy:()=>{ const p=G.player; p.atk+=4; G.boons.atk++; return '+4 Attack'; }},
+  {id:'boonCdr', ic:'⌛', name:'Swift Boon', desc:'+8% Cooldown reduction (cap 45%). Permanent.', base:50, key:'6', boonKey:'cdr',
+   owned:()=>G.boons.cdr, boon:true, canBuy:()=>G.player&&G.player.cdr<0.45,
+   buy:()=>{ const p=G.player; p.cdr=Math.min(0.45,p.cdr+0.08); G.boons.cdr++; return '+8% Cooldown Reduction'; }}
+];
+function shopCost(it){
+  if(it.boon) return Math.round(it.base*Math.pow(1.55,G.boons[it.boonKey]||0)/5)*5;
+  return it.price;
+}
+function shopAffordable(it){ return G.gold>=shopCost(it); }
+function shopBuy(id){
+  const it=SHOP_ITEMS.find(i=>i.id===id);
+  if(!it||!G.player) return null;
+  const cost=shopCost(it);
+  if(G.gold<cost){ toast('Not enough gold'); AudioSys.ui(); return null; }
+  if(!it.canBuy()){ toast(it.id==='heal'?'Health already full':(it.max&&it.owned()>=it.max()?'Already full':'Cannot buy')); AudioSys.ui(); return null; }
+  G.gold-=cost;
+  if(G.player) G.player.gold=Math.max(0,G.player.gold-cost);
+  const msg=it.buy();
+  AudioSys.potion(); flashGold();
+  toast(msg);
+  refreshShop();
+  return msg;
+}
+function refreshShop(){
+  const p=G.player;
+  $('shop-gold').textContent=G.gold;
+  $('shop-sub').textContent='Wave '+G.wave+' cleared — spend your gold, then descend';
+  $('btn-descend').textContent='Descend → Wave '+(G.wave+1);
+  $('gold-val').textContent=G.gold;
+  const grid=$('shop-grid'); grid.innerHTML='';
+  for(const it of SHOP_ITEMS){
+    const cost=shopCost(it);
+    const owned=it.owned();
+    const afford=shopAffordable(it);
+    const can=afford&&it.canBuy();
+    const el=document.createElement('div');
+    el.className='shop-item';
+    let ownedBadge='';
+    if(it.boon) ownedBadge='<span class="si-owned">×'+owned+'</span>';
+    else if(it.max) ownedBadge='<span class="si-owned">'+owned+' / '+it.max()+'</span>';
+    el.innerHTML='<div class="si-top"><span class="si-ic">'+it.ic+'</span><span class="si-name">'+it.name+'</span>'+ownedBadge+'</div>'
+      +'<div class="si-desc">'+it.desc+'</div>'
+      +'<button class="si-buy" '+(can?'':'disabled')+'>'+cost+'g'+'<span class="si-key">['+it.key+']</span></button>';
+    const btn=el.querySelector('.si-buy');
+    if(can) btn.addEventListener('click',()=>shopBuy(it.id));
+    grid.appendChild(el);
+  }
+  const b=G.boons;
+  $('shop-boons').innerHTML='<span>Vigor <b>+'+b.hp*30+' HP</b></span><span>Might <b>+'+b.atk*4+' ATK</b></span><span>Swift <b>+'+Math.round(Math.min(0.45,b.cdr*0.08)*100)+'% CDR</b></span>'
+    +'<span>HP <b>'+Math.round(p.hp)+' / '+p.maxHp+'</b></span><span>ATK <b>'+p.atk+'</b></span><span>CDR <b>'+Math.round(p.cdr*100)+'%</b></span>';
+}
+function openShop(){
+  if(G.state!=='playing') return null;
+  G.state='shop';
+  G.wavePending=false;
+  setScreens('shop');
+  refreshShop();
+  AudioSys.levelup();
+  if(G.ai){
+    toast('The AI lingers at the Ember Rest…');
+    clearTimeout(G.shopTimer);
+    G.shopTimer=setTimeout(()=>{ if(G.state==='shop') closeShop(); },3200);
+  }
+  return {gold:G.gold,wave:G.wave,state:G.state};
+}
+function closeShop(){
+  if(G.state!=='shop') return null;
+  clearTimeout(G.shopTimer);
+  G.shopTimer=null;
+  G.mouseDown=false;
+  setScreens('none');
+  G.state='playing';
+  AudioSys.ui();
+  nextWave();
+  return G.wave;
+}
+
 /* ---------- update play  ---------- */
 function updatePlaying(dt){
   const p=G.player;
   G.time+=dt;
   // wave timer
-  if(G.wavePending){ G.waveTimer-=dt; if(G.waveTimer<=0) nextWave(); }
+  if(G.wavePending){ G.waveTimer-=dt; if(G.waveTimer<=0||G.loots.length===0){ G.wavePending=false; openShop(); } }
   if(p.dead){ G.deathT+=dt; if(G.deathT>=1.3){ showDeathScreen(); } updateBurns(dt); updateParticles(dt); updateCamera(dt); updateTorches(dt); return; }
   // aim
   if(G.ai) runAI(dt);
@@ -1446,7 +1597,7 @@ function setAI(on,msg){
   if(!on){ G.mouseDown=false; clearMoveKeys(); }
   if(msg) toast(msg);
 }
-function takeoverFromAI(){ if(!G.ai) return; setAI(false,'You take over — good hunting'); }
+function takeoverFromAI(){ if(!G.ai) return; setAI(false,'You take over — good hunting'); if(G.state==='shop'){ clearTimeout(G.shopTimer); G.shopTimer=null; } }
 
 
 
@@ -2049,7 +2200,7 @@ function updateHUD(dt){
   $('potion-count').textContent=p.potions;
   $('mp-count').textContent=p.manaPotions;
   // cooldown overlays
-  const cdMax={attack:p.cd,skill:p.cls==='crusader'?6:p.cls==='rogue'?4.5:2.3,dash:3};
+  const cdMax={attack:p.cd*(1-p.cdr),skill:(p.cls==='crusader'?6:p.cls==='rogue'?4.5:2.3)*(1-p.cdr),dash:3*(1-p.cdr)};
   qs('#sk-attack .cool').style.transform='scaleY('+clamp(p.attackCd/cdMax.attack,0,1)+')';
   qs('#sk-skill .cool').style.transform='scaleY('+clamp(p.skillCd/cdMax.skill,0,1)+')';
   qs('#sk-dash .cool').style.transform='scaleY('+clamp(p.dashCd/cdMax.dash,0,1)+')';
@@ -2077,11 +2228,12 @@ function updateHUD(dt){
 }
 
 /* ---------- state transitions ---------- */
-const screenTitle=$('screen-title'), screenPause=$('screen-pause'), screenDeath=$('screen-death'), hud=$('hud');
+const screenTitle=$('screen-title'), screenPause=$('screen-pause'), screenDeath=$('screen-death'), screenShop=$('screen-shop'), hud=$('hud');
 function setScreens(active){
   screenTitle.classList.toggle('hidden',active!=='title');
   screenPause.classList.toggle('hidden',active!=='pause');
   screenDeath.classList.toggle('hidden',active!=='death');
+  screenShop.classList.toggle('hidden',active!=='shop');
   hud.classList.toggle('hidden',active==='title');
 }
 function startFromTitle(){
@@ -2097,6 +2249,8 @@ function startGame(classKey){
   for(const b of barLayer.querySelectorAll('.ebar')) b.remove();
   G.player=makePlayer(classKey);
   G.wave=0; G.kills=0; G.gold=0; G.time=0;
+  G.boons={hp:0,atk:0,cdr:0};
+  clearTimeout(G.shopTimer); G.shopTimer=null;
   G.wavePending=false; G.waveTimer=0; G.shake=0; G.hurtFlash=0; G.goldFlash=0;
   G.deathT=0; G.waveActive=false; G.bloodFlash=0;
   G.mouseDown=false;
@@ -2114,6 +2268,7 @@ function startGame(classKey){
 function pauseGame(){ if(G.state!=='playing')return; G.state='paused'; setScreens('pause'); }
 function resumeGame(){ if(G.state!=='paused')return; G.state='playing'; setScreens('none'); last=performance.now(); }
 function quitToTitle(){
+  clearTimeout(G.shopTimer); G.shopTimer=null;
   resetCombatState();
   if(G.player){ scene.remove(G.player.group); G.player=null; }
   for(const b of barLayer.querySelectorAll('.ebar')) b.remove();
@@ -2166,6 +2321,7 @@ $('btn-restart').addEventListener('click',()=>{ AudioSys.ui(); startGame(G.cls);
 $('btn-quit').addEventListener('click',()=>{ AudioSys.ui(); quitToTitle(); });
 $('btn-rise').addEventListener('click',()=>riseAgain());
 $('btn-abandon').addEventListener('click',()=>{ AudioSys.ui(); quitToTitle(); });
+$('btn-descend').addEventListener('click',()=>{ AudioSys.ui(); closeShop(); });
 
 /* ============================================================
    POSE TOOL — ?pose=<model>  (crusader/rogue/mage/skeleton/ghoul/imp/brute/acolyte/stalker/necromancer/boss)
@@ -2642,6 +2798,15 @@ const dbg={
   ai(on){ if(on===undefined) return G.ai; setAI(!!on, on?'AI demo on':'AI off — you are in control'); return G.ai; },
   clearEnemies(){ for(const e of G.enemies) destroyEnemy(e); G.enemies=[]; G.waveActive=false; return G.wave; },
   nextWave(){ if(G.state!=='playing') return null; nextWave(); return G.wave; },
+  gold(v){ if(v===undefined) return G.gold; G.gold=Math.max(0,Math.round(v)); if(G.player) G.player.gold=G.gold; $('gold-val').textContent=G.gold; return G.gold; },
+  /* ---- rest/shop (gold sink) ---- */
+  killWave(){ const foes=G.enemies.filter(e=>e.dying===0); foes.forEach(e=>killEnemy(e)); return foes.length; },
+
+  shop(){ return G.player?{open:G.state==='shop',gold:G.gold,wave:G.wave,hp:Math.round(G.player.hp),maxHp:G.player.maxHp,atk:G.player.atk,cdr:+G.player.cdr.toFixed(3),potions:G.player.potions,manaPotions:G.player.manaPotions,boons:{...G.boons},cost:Object.fromEntries(SHOP_ITEMS.map(i=>[i.id,shopCost(i)]))}:null; },
+  openShop(){ if(G.state!=='playing') return null; return openShop(); },
+  closeShop(){ return closeShop(); },
+  buy(id){ return shopBuy(id); },
+  shopItems(){ return SHOP_ITEMS.map(i=>({id:i.id,name:i.name,cost:shopCost(i),owned:i.owned(),afford:shopAffordable(i),can:i.canBuy()})); },
   loots(){ return G.loots.map(l=>l.kind); },
   pos(){ const q=G.player&&G.player.group.position; return q?{x:+q.x.toFixed(2),z:+q.z.toFixed(2)}:null; },
   tp(x,z){ if(!G.player) return null; G.player.group.position.set(x||0,0,z||0); return dbg.pos(); },
