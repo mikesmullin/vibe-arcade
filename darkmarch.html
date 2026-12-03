@@ -20,6 +20,7 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 #gold-label .coin-ico{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,#d4a02e 60%,#7a5210);box-shadow:0 0 8px rgba(255,200,80,.7)}
 #banner{position:absolute;top:19%;width:100%;text-align:center;font-size:44px;font-weight:800;letter-spacing:11px;color:#f2d98c;text-shadow:0 0 26px rgba(255,150,40,.55),0 4px 8px #000;opacity:0;pointer-events:none}
 #banner.show{animation:bannerIn 2.6s ease forwards}
+#banner.frenzy{color:#ff8a4a;font-size:40px;letter-spacing:8px;text-shadow:0 0 30px rgba(255,60,20,.95),0 4px 8px #000}
 @keyframes bannerIn{0%{opacity:0;transform:scale(.9)}12%{opacity:1;transform:scale(1.04)}26%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
 #bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:16px}
 .orb{position:relative;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 45%, #1d0709 0%, #0a0305 72%);border:2px solid #42301c;box-shadow:inset 0 0 20px #000, 0 4px 16px rgba(0,0,0,.75);overflow:hidden}
@@ -90,6 +91,11 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 .ebar.boss i{background:linear-gradient(90deg,#d4a03c,#ff5a2a)}
 .ebar .ebar-name{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;font-size:9px;letter-spacing:1.5px;color:#e8b4ff;text-shadow:0 1px 2px #000;white-space:nowrap}
 .ebar.boss .ebar-name{color:#ffd76a;font-size:11px}
+.ebar .ebar-phase{position:absolute;left:50%;top:0;width:1px;height:100%;background:rgba(255,240,200,.55);box-shadow:0 0 4px #000;pointer-events:none}
+.ebar.boss.frenzy{border-color:#ff4a1a;box-shadow:0 0 14px rgba(255,70,20,.9)}
+.ebar.boss.frenzy i{background:linear-gradient(90deg,#ff2a0a,#ffd24a)}
+.ebar.boss .ebar-name.frenzy{color:#ff7a4a;animation:frenzyPulse .55s infinite alternate}
+@keyframes frenzyPulse{from{text-shadow:0 0 4px rgba(255,90,30,.7),0 1px 2px #000}to{text-shadow:0 0 15px rgba(255,150,70,1),0 1px 2px #000}}
 /* ---------- Screens ---------- */
 .screen{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%, rgba(30,13,32,0.62) 0%, rgba(10,5,14,0.78) 58%, rgba(4,2,8,0.9) 100%)}
 .title-box{text-align:center;max-width:980px;padding:20px;animation:fadeIn .9s ease}
@@ -394,7 +400,9 @@ const AudioSys={
   dark(){ this.tone({freq:430,slide:70,type:'sawtooth',dur:0.24,gain:0.17}); },
   lunge(){ this.noise({dur:0.3,freq:520,slide:1700,gain:0.2,q:1.6}); this.tone({freq:150,slide:58,type:'sawtooth',dur:0.26,gain:0.2}); },
   summon(){ [220,165,110].forEach((f,i)=>this.tone({freq:f,type:'sawtooth',dur:0.32,gain:0.12,delay:i*0.09})); this.noise({dur:0.55,freq:320,slide:80,gain:0.11}); },
-  mend(){ [440,554,660].forEach((f,i)=>this.tone({freq:f,type:'sine',dur:0.22,gain:0.1,delay:i*0.07})); }
+  mend(){ [440,554,660].forEach((f,i)=>this.tone({freq:f,type:'sine',dur:0.22,gain:0.1,delay:i*0.07})); },
+  frenzy(){ this.tone({freq:54,slide:26,type:'sawtooth',dur:1.6,gain:0.55}); this.noise({dur:1.2,freq:190,slide:55,gain:0.32}); [110,165,220].forEach((f,i)=>this.tone({freq:f,slide:f*1.55,type:'square',dur:0.5,gain:0.12,delay:i*0.12})); },
+  burn(){ this.noise({dur:1.1,freq:760,slide:230,gain:0.22,type:'lowpass'}); this.tone({freq:92,slide:48,type:'sine',dur:0.9,gain:0.2}); }
 };
 
 /* ---------- renderer / scene ---------- */
@@ -671,7 +679,7 @@ function banner(text,cls){
 /* ---------- game state ---------- */
 const G={
   state:'title', cls:'crusader', selectedClass:'crusader',
-  player:null, enemies:[], loots:[], projectiles:[], rings:[],
+  player:null, enemies:[], loots:[], projectiles:[], rings:[], burns:[],
   wave:0, kills:0, gold:0, time:0,
   waveTimer:0, wavePending:false,
   deathT:0, shake:0, hurtFlash:0, goldFlash:0, bloodFlash:0,
@@ -769,10 +777,12 @@ function makeEnemy(type,x,z,elite){
     walkPhase:rand(0,6), state:'chase', slamTimer:rand(5,7.5), kx:0, kz:0,
     castCd:rand(1.4,2.6), castT:0, lungeCd:rand(1.2,2.4), lungeT:0, lungeHit:false, lungeDir:null,
     summonT:rand(3.5,5.5), mendT:rand(4,6),
+    phase:1, frenzy:0, summonTimer:0, burnTimer:0, slamR:4.35, emberT:0,
     bar:document.createElement('div'), lastHit:0, showBar:false
   };
   e.bar.className='ebar'+(e.elite?' elite':'')+(e.boss?' boss':'');
-  if(e.elite||e.boss){ const nm=document.createElement('div'); nm.className='ebar-name'; nm.textContent=cfg.boss?'THE EMBER KING':(e.type.toUpperCase()+' ELITE'); e.bar.appendChild(nm); }
+  if(e.elite||e.boss){ const nm=document.createElement('div'); nm.className='ebar-name'; nm.textContent=cfg.boss?'THE EMBER KING':(e.type.toUpperCase()+' ELITE'); e.bar.appendChild(nm); e.nameEl=nm; }
+  if(cfg.boss){ const pip=document.createElement('span'); pip.className='ebar-phase'; pip.title='phase break — 50% HP'; e.bar.appendChild(pip); }
   const fill=document.createElement('i'); e.bar.appendChild(fill); e.barFill=fill;
   barLayer.appendChild(e.bar);
   e.group.position.set(x,0,z);
@@ -945,6 +955,7 @@ function damageEnemy(e,amount,crit){
     }
   }
   e.hp-=amount; e.flash=0.14; e.lastHit=G.time;
+  if(e.boss&&e.phase<2&&e.hp>0&&e.hp<=e.maxHp*BOSS_PHASE2_AT) enterFrenzy(e);
   if(!e.showBar){ e.showBar=true; e.bar.style.opacity='1'; }
   spawnParticles(new THREE.Vector3(e.x,1.2,e.z),crit?0xffb13c:0xc04030,crit?10:6,{speed:3.6,life:0.5,size:0.9,grav:6});
   floatText(e.group.position,String(amount),crit?'crit':'');
@@ -1211,6 +1222,7 @@ function checkWave(){
 }
 function nextWave(){
   G.enemies=[];
+  clearBurns();
   G.wave++;
   G.wavePending=false;
   spawnWave();
@@ -1222,6 +1234,7 @@ function resetCombatState(){
   for(const l of G.loots){ scene.remove(l.mesh); } G.loots=[];
   for(const p of G.projectiles){ scene.remove(p.mesh); } G.projectiles=[];
   for(const r of G.rings){ scene.remove(r.mesh); } G.rings=[];
+  clearBurns();
 }
 
 /* ---------- update play  ---------- */
@@ -1230,7 +1243,7 @@ function updatePlaying(dt){
   G.time+=dt;
   // wave timer
   if(G.wavePending){ G.waveTimer-=dt; if(G.waveTimer<=0) nextWave(); }
-  if(p.dead){ G.deathT+=dt; if(G.deathT>=1.3){ showDeathScreen(); } updateParticles(dt); updateCamera(dt); updateTorches(dt); return; }
+  if(p.dead){ G.deathT+=dt; if(G.deathT>=1.3){ showDeathScreen(); } updateBurns(dt); updateParticles(dt); updateCamera(dt); updateTorches(dt); return; }
   // aim
   if(G.ai) runAI(dt);
   raycaster.setFromCamera({x:canvasNDC.x,y:canvasNDC.y},camera);
@@ -1261,6 +1274,7 @@ function updatePlaying(dt){
     const min=c.r+0.55;
     if(d<min&&d>0.001){ p.group.position.x=c.x+(p.group.position.x-c.x)/d*min; p.group.position.z=c.z+(p.group.position.z-c.z)/d*min; }
   }
+  if(G.pinPlayer){ p.group.position.x=G.pinPlayer.x; p.group.position.z=G.pinPlayer.z; }
   // facing + anim
   const dx=p.aim.x-p.group.position.x, dz=p.aim.z-p.group.position.z;
   if(dx*dx+dz*dz>0.05) p.facing=Math.atan2(dx,dz);
@@ -1309,6 +1323,7 @@ function updatePlaying(dt){
   updateLoot(dt);
   updateBloodlust(dt);
   updateRings(dt);
+  updateBurns(dt);
   updateParticles(dt);
   updateTorches(dt);
   updateCamera(dt);
@@ -1631,35 +1646,56 @@ function updateEnemies(dt){
     const dx=p.group.position.x-e.x, dz=p.group.position.z-e.z;
     const d=Math.hypot(dx,dz);
     e.group.rotation.y=lerp(e.group.rotation.y,Math.atan2(dx,dz),0.25);
-    // boss slam state machine
+    // boss slam state machine — phase 1 slams, phase 2 (frenzy) tightens the loop
     if(e.boss){
+      const p2=e.phase>=2;
+      if(e.lockPos){ e.x=e.lockPos.x; e.z=e.lockPos.z; }
       e.slamTimer-=dt;
       if(e.state==='slamWindup'){
         e.slamT-=dt;
-        e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.6,dt*7);
-        e.parts.chest&&(e.parts.chest.scale.y=1+Math.sin(e.slamT*9)*0.08);
-        if(e.parts.aura) e.parts.aura.material.opacity=0.45+0.3*Math.sin(G.time*14);
+        e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.6,dt*(p2?10:7));
+        e.parts.chest&&(e.parts.chest.scale.y=1+Math.sin(e.slamT*(p2?14:9))*0.08);
+        if(e.parts.aura) e.parts.aura.material.opacity=(p2?0.55:0.45)+(p2?0.32:0.3)*Math.sin(G.time*(p2?22:14));
         if(e.slamT<=0){
           e.state='chase';
-          if(e.parts.aura) e.parts.aura.material.opacity=0.32;
+          if(e.parts.aura) e.parts.aura.material.opacity=p2?0.5:0.32;
           // strike!
-          spawnParticles(new THREE.Vector3(e.x,0.8,e.z),0xff5a2a,30,{speed:6.5,life:0.6,size:1.5,grav:3});
-          spawnRing(e.x,e.z,0xff5a2a,4.35);
-          shake(0.75); AudioSys.boom();
-          if(dist2d(e.x,e.z,p.group.position.x,p.group.position.z)<4.35 && !p.dead){
-            damagePlayer(e.dmg*1.35);
+          spawnParticles(new THREE.Vector3(e.x,0.8,e.z),0xff5a2a,p2?42:30,{speed:6.5,life:0.6,size:1.5,grav:3});
+          spawnRing(e.x,e.z,0xff5a2a,e.slamR);
+          shake(p2?0.95:0.75); AudioSys.boom();
+          if(dist2d(e.x,e.z,p.group.position.x,p.group.position.z)<e.slamR && !p.dead){
+            damagePlayer(e.dmg*(p2?1.5:1.35));
             const pwx=p.group.position.x-e.x,pwz=p.group.position.z-e.z,pw=Math.hypot(pwx,pwz)||1;
-            p.group.position.x=clamp(p.group.position.x+pwx/pw*2.4,-WORLD.half+1.4,WORLD.half-1.4);
-            p.group.position.z=clamp(p.group.position.z+pwz/pw*2.4,-WORLD.half+1.4,WORLD.half-1.4);
+            p.group.position.x=clamp(p.group.position.x+pwx/pw*(p2?3.0:2.4),-WORLD.half+1.4,WORLD.half-1.4);
+            p.group.position.z=clamp(p.group.position.z+pwz/pw*(p2?3.0:2.4),-WORLD.half+1.4,WORLD.half-1.4);
           }
         }
         e.group.position.set(e.x,0,e.z);
         return;
       }
+      if(p2){
+        // the frenzy: the tomb answers the king — adds rise, embers pool
+        e.summonTimer-=dt;
+        if(e.summonTimer<=0&&!p.dead) bossSummon(e);
+        e.burnTimer-=dt;
+        if(e.burnTimer<=0&&!p.dead){
+          e.burnTimer=rand(6.8,9.2);
+          spawnBurnZone(p.group.position.x,p.group.position.z,BURN_RADIUS,1.5,Math.round(e.dmg*0.45));
+          floatText(e.group.position,'EMBERFALL','hurt');
+        }
+        e.emberT-=dt;
+        if(e.emberT<=0){
+          e.emberT=0.05;
+          spawnParticles(new THREE.Vector3(e.x,0.35,e.z),0xff4a1a,1,{speed:1.1,life:0.55,size:0.85,grav:-1.4,upBias:1.6});
+        }
+      }
       if(e.slamTimer<=0&&d<10.5&&e.windup<=0&&!p.dead){
-        e.state='slamWindup'; e.slamT=1.15; e.slamTimer=rand(6.5,9);
+        e.state='slamWindup';
+        e.slamT=p2?0.78:1.15;
+        e.slamTimer=p2?rand(2.9,4.2):rand(6.5,9);
+        e.slamR=p2?4.9:4.35;
         AudioSys.boss();
-        e.slamRing=spawnSlamRing(e.x,e.z,4.35);
+        e.slamRing=spawnSlamRing(e.x,e.z,e.slamR);
       }
     }
     if(e.state==='slamWindup') return;
@@ -1673,8 +1709,8 @@ function updateEnemies(dt){
           e.parts.arm.rotation.x=-1.05;
           if(d<e.r+1.25&&!p.dead) damagePlayer(e.dmg);
         }
-      } else if(d>e.r+0.95){
-        const sp=e.speed;
+      } else if(d>e.r+0.95&&!e.lockPos){
+        const sp=e.speed*(e.boss&&e.phase>=2?1.28:1);
         e.x+=dx/d*sp*dt; e.z+=dz/d*sp*dt;
         e.parts.legL.rotation.x=Math.sin(e.walkPhase)*0.55;
         e.parts.legR.rotation.x=-Math.sin(e.walkPhase)*0.55;
@@ -1705,7 +1741,7 @@ function updateEnemies(dt){
   }
   // cleanup bars for near-death enemies
   for(const e of G.enemies){
-    if(e.lastHit<G.time-3&&e.showBar&&e.dying===0){ e.showBar=false; e.bar.style.opacity='0'; }
+    if(e.lastHit<G.time-3&&e.showBar&&e.dying===0&&!e.boss){ e.showBar=false; e.bar.style.opacity='0'; }
   }
 }
 function spawnSlamRing(x,z,r){
@@ -1717,6 +1753,126 @@ function spawnSlamRing(x,z,r){
   scene.add(fill);
   ring.userData={fill};
   return ring;
+}
+
+/* ---------- boss phase 2: FRENZY ---------- */
+const BOSS_PHASE2_AT=0.5;   // fraction of max HP that cracks the ember heart
+const BURN_RADIUS=3.3;      // burn-zone footprint (world units)
+
+function enterFrenzy(e){
+  if(!e||!e.boss||e.phase>=2||e.dying>0) return false;
+  e.phase=2; e.frenzy=1;
+  e.slamTimer=Math.min(e.slamTimer,1.1);
+  e.summonTimer=1.5; e.burnTimer=3.4;
+  if(e.parts.aura){
+    e.parts.aura.material.color.setHex(0xff2a10);
+    e.parts.aura.scale.set(4.8,4.8,1);
+    e.parts.aura.material.opacity=0.5;
+  }
+  if(e.bar){ e.bar.classList.add('frenzy'); e.bar.style.opacity='1'; }
+  if(e.nameEl){ e.nameEl.textContent='THE EMBER KING · FRENZY'; e.nameEl.classList.add('frenzy'); }
+  e.showBar=true;
+  banner('THE EMBER KING — FRENZY','frenzy');
+  toast('The ember heart cracks — the king is frenzied');
+  AudioSys.frenzy(); shake(1.1);
+  spawnRing(e.x,e.z,0xff3a1a,11);
+  spawnRing(e.x,e.z,0xff8a3a,7);
+  spawnParticles(new THREE.Vector3(e.x,1.4,e.z),0xff4a20,54,{speed:7,life:1.0,size:1.7,grav:2.2,upBias:1.4});
+  return true;
+}
+
+function bossSummon(e){
+  const alive=aliveEnemies().length;
+  e.summonTimer=rand(9,12);
+  if(alive>=16) return false;
+  AudioSys.summon(); shake(0.22);
+  spawnRing(e.x,e.z,0xff3a1a,3.6);
+  for(let k=0;k<2;k++){
+    const a=rand(0,TAU), rr=rand(3.2,4.6);
+    spawnEnemyAt(k===0?'imp':'ghoul',{
+      x:clamp(e.x+Math.cos(a)*rr,-WORLD.half+2,WORLD.half-2),
+      z:clamp(e.z+Math.sin(a)*rr,-WORLD.half+2,WORLD.half-2)
+    },false);
+  }
+  spawnParticles(new THREE.Vector3(e.x,0.9,e.z),0xff5a2a,20,{speed:3.2,life:0.8,size:1.2,grav:1.2,upBias:1.3});
+  floatText(e.group.position,'RISE','hurt');
+  return true;
+}
+
+/* ground-telegraphed burn zone: reuse the slam ring's wind-up → strike shape */
+function spawnBurnZone(x,z,r,delay,dmg){
+  r=r||BURN_RADIUS; delay=delay===undefined?1.5:delay;
+  const ring=spawnSlamRing(x,z,r);
+  ring.material.color.setHex(0xff7a2a);
+  if(ring.userData.fill) ring.userData.fill.material.color.setHex(0xff7a2a);
+  const b={x,z,r,dmg:Math.max(4,dmg||16),t:0,delay,life:4.6,tick:0,ignited:false,ring,fill:ring.userData.fill,disc:null,core:null,rim:null,light:null};
+  G.burns.push(b);
+  AudioSys.cast();
+  return b;
+}
+function igniteBurn(b){
+  b.ignited=true;
+  scene.remove(b.ring); if(b.fill) scene.remove(b.fill);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(b.r-0.2,40),new THREE.MeshBasicMaterial({color:0x8e1404,transparent:true,opacity:0.66,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2; disc.position.set(b.x,0.05,b.z); scene.add(disc);
+  const core=new THREE.Mesh(new THREE.CircleGeometry(b.r*0.6,32),new THREE.MeshBasicMaterial({color:0xff5a10,transparent:true,opacity:0.34,blending:THREE.AdditiveBlending,depthWrite:false}));
+  core.rotation.x=-Math.PI/2; core.position.set(b.x,0.07,b.z); scene.add(core);
+  const rim=new THREE.Mesh(new THREE.RingGeometry(b.r-0.22,b.r,48),new THREE.MeshBasicMaterial({color:0xff6a18,transparent:true,opacity:0.9,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+  rim.rotation.x=-Math.PI/2; rim.position.set(b.x,0.08,b.z); scene.add(rim);
+  const light=new THREE.PointLight(0xff4210,1.0,7.5,2); light.position.set(b.x,1.1,b.z); scene.add(light);
+  b.disc=disc; b.core=core; b.rim=rim; b.light=light; b.fxT=0;
+  AudioSys.burn(); shake(0.4);
+  spawnParticles(new THREE.Vector3(b.x,0.4,b.z),0xff6a2a,26,{speed:3.2,life:0.8,size:1.4,grav:-1.2,upBias:1.3});
+  spawnRing(b.x,b.z,0xff7a2a,b.r);
+}
+function updateBurns(dt){
+  const p=G.player;
+  for(let i=G.burns.length-1;i>=0;i--){
+    const b=G.burns[i]; b.t+=dt;
+    if(!b.ignited){
+      const k=Math.min(1,b.t/b.delay);
+      b.fill.material.opacity=0.08+0.44*k;
+      b.ring.material.opacity=0.35+0.5*k;
+      if(b.t>=b.delay) igniteBurn(b);
+      continue;
+    }
+    b.life-=dt; b.tick-=dt;
+    if(b.tick<=0){
+      b.tick=0.5;
+      if(p&&!p.dead&&dist2d(b.x,b.z,p.group.position.x,p.group.position.z)<b.r-0.15) damagePlayer(b.dmg);
+    }
+    // flames licking up off the floor
+    b.fxT-=dt;
+    if(b.fxT<=0&&b.life>0.7){
+      b.fxT=0.06;
+      for(let k=0;k<2;k++){
+        const a=rand(0,TAU), rr=Math.sqrt(Math.random())*(b.r-0.4);
+        spawnParticles(new THREE.Vector3(b.x+Math.cos(a)*rr,0.18,b.z+Math.sin(a)*rr),Math.random()<0.4?0xffc26a:0xff5a1a,1,{speed:1.1,life:0.6,size:1.1,grav:-2.2,upBias:2.0});
+      }
+    }
+    const fade=Math.min(1,b.life/0.9);
+    const flick=0.85+0.15*Math.sin(G.time*17+b.x);
+    b.disc.material.opacity=0.66*fade*flick;
+    b.core.material.opacity=0.34*fade*flick;
+    b.rim.material.opacity=0.8*fade;
+    b.rim.scale.setScalar(1+0.02*Math.sin(G.time*9));
+    b.light.intensity=(0.95+0.4*Math.sin(G.time*13))*fade;
+    if(b.life<=0){
+      scene.remove(b.disc); scene.remove(b.core); scene.remove(b.rim); scene.remove(b.light);
+      G.burns.splice(i,1);
+    }
+  }
+}
+function clearBurns(){
+  for(const b of G.burns){
+    if(b.ring) scene.remove(b.ring);
+    if(b.fill) scene.remove(b.fill);
+    if(b.disc) scene.remove(b.disc);
+    if(b.core) scene.remove(b.core);
+    if(b.rim) scene.remove(b.rim);
+    if(b.light) scene.remove(b.light);
+  }
+  G.burns=[];
 }
 
 function updateProjectiles(dt){
@@ -1858,6 +2014,10 @@ function drawMinimap(){
   for(const l of G.loots){
     mmCtx.fillStyle=l.kind==='coin'?'#ffd76a':(l.kind==='essence'?'#4fc3ff':(l.kind==='blood'?'#ff2a3a':'#7dff8a'));
     mmCtx.beginPath(); mmCtx.arc(w2(l.x),w2(l.z),2.2,0,TAU); mmCtx.fill();
+  }
+  for(const b of G.burns){
+    mmCtx.strokeStyle=b.ignited?'#ff7a2a':'#c04a20'; mmCtx.lineWidth=1.4;
+    mmCtx.beginPath(); mmCtx.arc(w2(b.x),w2(b.z),Math.max(2,b.r*s),0,TAU); mmCtx.stroke();
   }
   for(const e of G.enemies){
     if(e.dying>0) continue;
@@ -2547,7 +2707,8 @@ const Demo={
     ['ai-indicator','ai-btn'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; }); },
   unduck(){ try{ if(AudioSys.master) AudioSys.master.gain.value=0.32; }catch(e){}
     ['ai-indicator','ai-btn'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display=''; }); },
-  cap(text){ if(!this.capEl) this.capEl=document.getElementById('demo-cap');
+  cap(text,at){ if(!this.capEl) this.capEl=document.getElementById('demo-cap');
+    this.capEl.style.top=at==='bottom'?'auto':''; this.capEl.style.bottom=at==='bottom'?'150px':'';
     if(text){ this.capEl.textContent=text; this.capEl.classList.add('on'); }
     else this.capEl.classList.remove('on');
     return text||null; },
@@ -2575,7 +2736,7 @@ const Demo={
   clear(){
     this.marks.slice().forEach(m=>this.unmark(m.id));
     this.cap(null); this.hl('#blood-buff',false); this.hl('#orb-hp',false);
-    dbg.autoSwing(false); this.unduck(); this.running=false; return true;
+    dbg.autoSwing(false); clearBurns(); this.unduck(); this.running=false; return true;
   }
 };
 
@@ -2592,6 +2753,112 @@ Object.assign(dbg,{
   hl(sel,on){ return Demo.hl(sel,on); },
   tank(hp){ const e=G.enemies.filter(e=>e.dying===0).pop(); if(!e) return null; e.maxHp=hp||900; e.hp=e.maxHp; return {t:e.type,hp:e.hp}; },
   alive(){ return G.enemies.filter(e=>e.dying===0); },
+  /* ---- boss phase 2 (frenzy) demo + QA hooks ---- */
+  bossAt(x,z){
+    if(G.state!=='playing') return null;
+    const q=G.player.group.position;
+    const e=spawnEnemyAt('boss',{x:x===undefined?q.x:x, z:z===undefined?q.z-4.6:z},false);
+    return {type:e.type,hp:e.hp,maxHp:e.maxHp,phase:e.phase};
+  },
+  bossHp(f){
+    const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null;
+    e.hp=clamp(e.maxHp*(f===undefined?0.47:f),1,e.maxHp);
+    if(e.hp<=e.maxHp*BOSS_PHASE2_AT) enterFrenzy(e);
+    return {hp:Math.round(e.hp),maxHp:e.maxHp,pct:+(e.hp/e.maxHp*100).toFixed(1),phase:e.phase};
+  },
+  boss(){
+    const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null;
+    return {
+      hp:Math.round(e.hp), maxHp:e.maxHp, pct:+(e.hp/e.maxHp*100).toFixed(1),
+      phase:e.phase, state:e.state, slamT:+e.slamTimer.toFixed(2), slamR:e.slamR,
+      summonT:+e.summonTimer.toFixed(2), burnT:+e.burnTimer.toFixed(2),
+      adds:G.enemies.filter(o=>o.dying===0&&!o.boss).length, burns:G.burns.length
+    };
+  },
+  burnAt(x,z,r,delay,dmg){
+    if(G.state!=='playing') return null;
+    const q=G.player.group.position;
+    const b=spawnBurnZone(x===undefined?q.x:x, z===undefined?q.z:z, r||BURN_RADIUS, delay===undefined?1.5:delay, dmg);
+    return {x:+b.x.toFixed(2),z:+b.z.toFixed(2),r:b.r,delay:b.delay,dmg:b.dmg};
+  },
+  burns(){ return G.burns.map(b=>({x:+b.x.toFixed(2),z:+b.z.toFixed(2),r:b.r,ignited:b.ignited,t:+b.t.toFixed(2),life:+b.life.toFixed(2)})); },
+  slamNow(){ const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null; e.slamTimer=0; return e.state; },
+  slamTelegraph(t){
+    const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null;
+    if(e.slamRing){ scene.remove(e.slamRing); if(e.slamRing.userData.fill) scene.remove(e.slamRing.userData.fill); }
+    e.state='slamWindup'; e.slamT=t===undefined?2.0:t;
+    e.slamR=e.phase>=2?4.9:4.35; e.slamTimer=rand(6.5,9);
+    e.slamRing=spawnSlamRing(e.x,e.z,e.slamR);
+    AudioSys.boss();
+    return {state:e.state,slamT:+e.slamT.toFixed(2),r:e.slamR};
+  },
+  summonNow(){ const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null; e.summonTimer=0; return e.summonTimer; },
+  /* ---- boss demo beats ---- */
+  anchor(x,z){
+    const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null;
+    e.lockPos={x:x===undefined?e.x:x,z:z===undefined?e.z:z};
+    e.x=e.lockPos.x; e.z=e.lockPos.z;
+    return {x:+e.x.toFixed(2),z:+e.z.toFixed(2)};
+  },
+  unanchor(){
+    const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null;
+    e.lockPos=null; return true;
+  },
+  pin(x,z){ G.pinPlayer={x:x===undefined?G.player.group.position.x:x,z:z===undefined?G.player.group.position.z:z}; return {x:G.pinPlayer.x,z:G.pinPlayer.z}; },
+  unpin(){ G.pinPlayer=null; return true; },
+  takeBossIntro(){
+    const d=dbg;
+    Demo.clear(); Demo.running=true; Demo.duck();
+    if(G.state!=='playing') document.getElementById('btn-start').click();
+    d.ai(false); d.god(true); d.hold(false); d.xpLock(true); d.lootLock(true);
+    d.clearEnemies(); d.clearLoot(); clearBurns();
+    G.wave=5;
+    d.tp(0,3.6); d.pin(0,3.6); d.hp(Math.round(G.player.maxHp*0.85));
+    d.bossAt(0,0.2);
+    d.anchor(0,0.2);
+    d.aim(0,0.2);
+    const e=G.enemies.find(o=>o.boss);
+    if(e){ e.showBar=true; e.bar.style.opacity='1'; }
+    document.getElementById('toast-layer').innerHTML='';
+    const bn=document.getElementById('banner'); if(bn) bn.className='';
+    Demo.cap('Boss phases — The Ember King','bottom');
+    return d.boss();
+  },
+  takeBossSlam(){
+    Demo.cap('Phase one — the slam ring winds up, then strikes','bottom');
+    const r=dbg.slamTelegraph(2.2);
+    return {telegraph:r,boss:dbg.boss()};
+  },
+  takeBossPhase(){
+    Demo.cap('At 50% HP the ember heart cracks — FRENZY','bottom');
+    const r=dbg.bossHp(0.47);
+    dbg.tp(0,3.6); dbg.pin(0,3.6); dbg.aim(0,0.2);
+    return r;
+  },
+  takeBossAdds(){
+    Demo.cap('Imps and ghouls rise to flank you','bottom');
+    dbg.tp(0,3.6); dbg.pin(0,3.6); dbg.aim(0,0.2);
+    dbg.summonNow();
+    return dbg.boss();
+  },
+  takeBossBurn(){
+    Demo.cap('Emberfall — a burn zone telegraphs under your feet','bottom');
+    dbg.tp(0,3.6); dbg.pin(0,3.6); dbg.aim(0,0.2);
+    const q=G.player.group.position;
+    const b=dbg.burnAt(q.x,q.z,BURN_RADIUS,1.6,14);
+    return b;
+  },
+  takeBossFrenzy(){
+    Demo.cap('Frenzy — faster, wider slams and no breathing room','bottom');
+    clearBurns();
+    dbg.tp(0,3.6); dbg.pin(0,3.6); dbg.aim(0,0.2);
+    const r=dbg.slamTelegraph(1.5);
+    return {telegraph:r,boss:dbg.boss()};
+  },
+  takeBossEnd(){
+    Demo.cap('Boss phases — 50% HP turns the Ember King feral','bottom');
+    return dbg.boss();
+  },
   lootPos(){ return G.loots.map(l=>({k:l.kind,x:+l.x.toFixed(2),z:+l.z.toFixed(2)})); },
   clearLoot(){ for(const l of G.loots){ scene.remove(l.mesh); } G.loots=[]; const dl=document.getElementById('dmg-layer'); if(dl) dl.innerHTML=''; return true; },
   colliders(){ return colliders.filter(c=>Math.abs(c.x)<9&&Math.abs(c.z)<9).map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),r:+c.r.toFixed(2)})); },
