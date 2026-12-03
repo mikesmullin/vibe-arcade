@@ -82,13 +82,26 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 #snare-buff .bl-bar{width:112px;height:6px;background:rgba(14,10,4,.85);border:1px solid #6a5a2a;border-radius:4px;overflow:hidden}
 #snare-buff .bl-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6a5a24,#d8c9a0 70%,#fff2c8);box-shadow:0 0 8px rgba(220,200,140,.8)}
 #snare-buff .bl-secs{font-size:9px;color:#d8ccae;letter-spacing:1px;font-variant-numeric:tabular-nums}
-#demo-cap{position:fixed;left:50%;top:20px;transform:translateX(-50%);max-width:min(700px,64vw);padding:8px 16px;background:rgba(8,4,10,.78);border:1px solid #4a1a22;border-radius:8px;color:#f2e4d2;font-size:16px;letter-spacing:.4px;line-height:1.3;text-align:center;z-index:30;opacity:0;transition:opacity .22s;pointer-events:none;text-shadow:0 1px 4px #000}
+#demo-cap{position:fixed;left:50%;top:20px;transform:translateX(-50%);max-width:min(700px,64vw);padding:8px 16px;background:rgba(8,4,10,.78);border:1px solid #4a1a22;border-radius:8px;color:#f2e4d2;font-size:16px;letter-spacing:.4px;line-height:1.3;text-align:center;z-index:70;opacity:0;transition:opacity .22s;pointer-events:none;text-shadow:0 1px 4px #000}
 #demo-cap.on{opacity:1}
 .demo-mark{position:fixed;transform:translate(-50%,-100%);z-index:29;pointer-events:none}
 .demo-mark span{display:block;padding:3px 9px;background:rgba(28,2,6,.82);border:1px solid #ff3a4c;border-radius:5px;color:#ffd3d7;font-size:11px;letter-spacing:2px;white-space:nowrap;box-shadow:0 0 14px rgba(255,40,60,.7);animation:markBob 1.2s ease-in-out infinite}
 .demo-mark.crypt span{background:rgba(18,14,8,.84);border-color:#d8c9a0;color:#f4e9c8;box-shadow:0 0 14px rgba(216,201,160,.5)}
 @keyframes markBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .hl-pulse{outline:2px solid #ff5a6e;outline-offset:5px;border-radius:6px;box-shadow:0 0 20px rgba(255,60,80,.95)}
+/* balance take: a damage table that reads over the arena */
+#bal-panel{position:fixed;right:22px;top:76px;z-index:31;min-width:260px;padding:14px 16px 12px;background:linear-gradient(180deg,rgba(20,8,10,.95),rgba(8,4,6,.95));border:1px solid #6a2a1a;border-radius:10px;color:#f2e4d2;font-family:Georgia,serif;box-shadow:0 8px 40px rgba(0,0,0,.7),0 0 22px rgba(200,70,20,.18);opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s;pointer-events:none}
+#bal-panel.on{opacity:1;transform:none}
+#bal-panel .bp-h{font-size:12px;letter-spacing:2.4px;color:#ffb45a;margin-bottom:3px}
+#bal-panel .bp-sub{font-size:10px;letter-spacing:1.4px;color:#a08a72;margin-bottom:9px}
+#bal-panel table{width:100%;border-collapse:collapse;font-size:13px}
+#bal-panel th{font-size:9px;letter-spacing:1.6px;color:#8a7060;text-align:right;padding:0 0 5px 12px;font-weight:600}
+#bal-panel td{padding:3px 0 3px 12px;text-align:right;color:#e8d8c4;border-top:1px solid rgba(120,60,30,.25);font-variant-numeric:tabular-nums}
+#bal-panel td:first-child{text-align:left;padding-left:0;color:#c8b49a}
+#bal-panel td.bp-hot{color:#ff8a4a;font-weight:700}
+#bal-panel td.bp-late{opacity:.12;transition:opacity .45s}
+#bal-panel.reveal td.bp-late{opacity:1;text-shadow:0 0 12px rgba(255,120,60,.85)}
+#bal-panel .bp-foot{margin-top:9px;font-size:9.5px;letter-spacing:1.2px;color:#7a6a5a}
 #dmg-layer{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .dmg{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:19px;color:#ffe9c4;text-shadow:0 2px 2px #000,0 0 7px rgba(0,0,0,.65);animation:dmgRise .85s ease-out forwards;white-space:nowrap;font-family:Georgia,serif}
 .dmg.crit{color:#ffb13c;font-size:26px;letter-spacing:1px}
@@ -422,18 +435,33 @@ const CLASSES={
 };
 const CLASS_ORDER=['crusader','rogue','mage'];
 const ENEMY_CFG={
-  skeleton:{name:'Skeleton', color:0xd8d2bd, hp:30, dmg:8, speed:3.4, r:0.55, scale:1.0, xp:20, gold:[1,4], weapon:'sword'},
-  ghoul:{name:'Ghoul', color:0x6f8f5a, hp:50, dmg:11, speed:4.3, r:0.62, scale:1.14, xp:30, gold:[2,5], weapon:'claw'},
-  imp:{name:'Imp', color:0xb34a3a, hp:26, dmg:11, speed:5.9, r:0.45, scale:0.82, xp:34, gold:[3,6], weapon:'none'},
-  brute:{name:'Brute', color:0x8a6f4d, hp:140, dmg:24, speed:2.7, r:0.95, scale:1.62, xp:70, gold:[6,12], weapon:'claw'},
-  acolyte:{name:'Acolyte', color:0x5a3f7a, hp:34, dmg:9, speed:3.05, r:0.5, scale:1.0, xp:38, gold:[3,6], weapon:'staff', ai:'ranged', deco:'orb'},
-  stalker:{name:'Stalker', color:0x7a2f38, hp:42, dmg:13, speed:5.3, r:0.5, scale:0.96, xp:42, gold:[3,7], weapon:'claw', ai:'charger', deco:'spikes'},
-  necromancer:{name:'Necromancer', color:0x2f4a4a, hp:76, dmg:10, speed:2.55, r:0.62, scale:1.12, xp:58, gold:[5,9], weapon:'staff', ai:'summoner', deco:'soul'},
+  skeleton:{name:'Skeleton', color:0xd8d2bd, hp:30, dmg:14, speed:3.4, r:0.55, scale:1.0, xp:20, gold:[1,4], weapon:'sword'},
+  ghoul:{name:'Ghoul', color:0x6f8f5a, hp:50, dmg:19, speed:4.3, r:0.62, scale:1.14, xp:30, gold:[2,5], weapon:'claw'},
+  imp:{name:'Imp', color:0xb34a3a, hp:26, dmg:18, speed:5.9, r:0.45, scale:0.82, xp:34, gold:[3,6], weapon:'none'},
+  brute:{name:'Brute', color:0x8a6f4d, hp:140, dmg:42, speed:2.7, r:0.95, scale:1.62, xp:70, gold:[6,12], weapon:'claw'},
+  acolyte:{name:'Acolyte', color:0x5a3f7a, hp:34, dmg:16, speed:3.05, r:0.5, scale:1.0, xp:38, gold:[3,6], weapon:'staff', ai:'ranged', deco:'orb'},
+  stalker:{name:'Stalker', color:0x7a2f38, hp:42, dmg:22, speed:5.3, r:0.5, scale:0.96, xp:42, gold:[3,7], weapon:'claw', ai:'charger', deco:'spikes'},
+  necromancer:{name:'Necromancer', color:0x2f4a4a, hp:76, dmg:17, speed:2.55, r:0.62, scale:1.12, xp:58, gold:[5,9], weapon:'staff', ai:'summoner', deco:'soul'},
   /* ---- the crypt set: mummy / werewolf / banshee ---- */
-  mummy:{name:'Mummy', color:0xc4ae7c, accent:0x9a8a62, hp:132, dmg:19, speed:2.3, r:0.66, scale:1.2, xp:64, gold:[6,11], weapon:'none', ai:'mummy', deco:'wraps', eye:0xffb347, kbResist:0.25, deathCol:0xd8c9a0, mapCol:'#d8c48a'},
-  werewolf:{name:'Werewolf', color:0x5a4a38, accent:0x2e2418, hp:98, dmg:17, speed:6.2, r:0.58, scale:1.24, xp:76, gold:[5,10], weapon:'claw', ai:'werewolf', deco:'wolf', eye:0xffc94a, kbResist:0.7, deathCol:0x8a7050, mapCol:'#c77a3a'},
-  banshee:{name:'Banshee', color:0x6a94a4, accent:0xbfe0e8, hp:74, dmg:13, speed:4.2, r:0.5, scale:1.08, xp:68, gold:[4,9], weapon:'none', ai:'banshee', deco:'ghost', eye:0x9fe8ff, hover:0.42, deathCol:0x9fe8ff, mapCol:'#8fe8ff'},
-  boss:{name:'THE EMBER KING', color:0xc2481f, hp:640, dmg:32, speed:2.45, r:1.5, scale:2.55, xp:420, gold:[70,110], weapon:'sword', boss:true}
+  mummy:{name:'Mummy', color:0xc4ae7c, accent:0x9a8a62, hp:132, dmg:32, speed:2.3, r:0.66, scale:1.2, xp:64, gold:[6,11], weapon:'none', ai:'mummy', deco:'wraps', eye:0xffb347, kbResist:0.25, deathCol:0xd8c9a0, mapCol:'#d8c48a'},
+  werewolf:{name:'Werewolf', color:0x5a4a38, accent:0x2e2418, hp:98, dmg:29, speed:6.2, r:0.58, scale:1.24, xp:76, gold:[5,10], weapon:'claw', ai:'werewolf', deco:'wolf', eye:0xffc94a, kbResist:0.7, deathCol:0x8a7050, mapCol:'#c77a3a'},
+  banshee:{name:'Banshee', color:0x6a94a4, accent:0xbfe0e8, hp:74, dmg:22, speed:4.2, r:0.5, scale:1.08, xp:68, gold:[4,9], weapon:'none', ai:'banshee', deco:'ghost', eye:0x9fe8ff, hover:0.42, deathCol:0x9fe8ff, mapCol:'#8fe8ff'},
+  boss:{name:'THE EMBER KING', color:0xc2481f, hp:640, dmg:46, speed:2.45, r:1.5, scale:2.55, xp:420, gold:[70,110], weapon:'sword', boss:true}
+};
+/* Difficulty tuning. Enemy offense is the lever the game was missing: the old
+   numbers let a champion facetank a whole wave. Keep every knob here so the
+   curve is one edit away from a rebalance.
+   - waveDmg  : per-wave multiplier on enemy damage (was 0.055), plus a small
+                quadratic term so late waves keep pace with champion growth
+   - waveHp   : per-wave multiplier on enemy health (was 0.15)
+   - knockback: how far a player hit shoves a foe (was 3.4 — it kept them out
+                of swing range forever, so their damage never landed)
+   - potionDrop / fullHeal / levelHeal: sustain trims to match the new pressure */
+const BALANCE={
+  waveDmg:0.09, waveDmgSq:0.004, waveHp:0.22, knockback:2.2,
+  potionDrop:0.22, fullHealPrice:45,
+  levelHp:12, levelAtk:2, levelHeal:0.25,
+  meleeCdMin:1.1, meleeCdMax:1.55
 };
 function xpFor(level){ return 50+(level-1)*48; }
 /* blood powerup tuning */
@@ -1035,7 +1063,7 @@ function makeEnemy(type,x,z,elite){
     aura.scale.set(3.4,3.4,1); aura.position.y=1.15;
     b.group.add(aura); b.aura=aura;
   }
-  const waveHp=1+G.wave*0.15, waveDmg=1+G.wave*0.055;
+  const waveHp=1+G.wave*BALANCE.waveHp, waveDmg=1+G.wave*(BALANCE.waveDmg+G.wave*BALANCE.waveDmgSq);
   const maxHp=Math.round(cfg.hp*(elite?3.2:1)*waveHp);
   const e={
     type, cfg, group:b.group, parts:b, elite:!!elite, boss:!!cfg.boss,
@@ -1222,7 +1250,7 @@ function dropLoot(e, mult){
     const a=rand(0,TAU), rr=rand(0.3,1.2);
     dropCoin(e.x+Math.cos(a)*rr, e.z+Math.sin(a)*rr, Math.max(1,Math.round(total/coins)));
   }
-  const potionChance=e.elite?1:(e.boss?1:0.34);
+  const potionChance=e.elite?1:(e.boss?1:BALANCE.potionDrop);
   if(Math.random()<potionChance) dropPotion(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6),false);
   if(Math.random()<(e.elite?0.85:0.2)) dropPotion(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6),true);
   const bloodChance=G.noBlood?0:(e.boss?1:(e.elite?0.5:0.08));
@@ -1298,7 +1326,12 @@ function damagePlayer(amount){
   if(G.god) return;
   const dmg=Math.max(1,Math.round(amount*rand(0.88,1.15)));
   p.hp-=dmg;
-  shake(0.32); G.hurtFlash=1; AudioSys.hurt();
+  // heavier hits land heavier: the shake and red vignette scale with the
+  // fraction of max health the blow took, so a brute's swing reads as danger
+  const frac=dmg/Math.max(1,p.maxHp);
+  shake(0.3+Math.min(0.9,frac*3.2));
+  G.hurtFlash=Math.min(1,0.55+frac*2.2);
+  AudioSys.hurt();
   floatText(p.group.position,'-'+dmg,'hurt');
   loseStreak();
   if(p.hp<=0){ p.hp=0; onPlayerDeath(); }
@@ -1340,8 +1373,8 @@ function addXP(v){
   if(p.xp>=p.xpNext){
     p.xp-=p.xpNext; p.level++;
     p.xpNext=xpFor(p.level);
-    p.maxHp+=20; p.maxMana+=12; p.atk+=3; p.speed+=0.12;
-    p.hp=Math.min(p.maxHp,p.hp+0.4*p.maxHp); p.mana=p.maxMana;
+    p.maxHp+=BALANCE.levelHp; p.maxMana+=12; p.atk+=BALANCE.levelAtk; p.speed+=0.12;
+    p.hp=Math.min(p.maxHp,p.hp+BALANCE.levelHeal*p.maxHp); p.mana=p.maxMana;
     AudioSys.levelup(); flashGold();
     toast('LEVEL '+p.level+' — Power surges through you');
     spawnParticles(p.group.position.clone().setY(1.2),0xd4a24c,30,{speed:3.2,life:0.9,size:1.2,grav:1.6,upBias:1.6});
@@ -1440,7 +1473,7 @@ function fireStrike(p){
       if(diff<1.35){
         const {dmg,crit}=calcDamage(1);
         damageEnemy(e,dmg,crit);
-        const kb=3.4;
+        const kb=BALANCE.knockback;
         e.kx+=(e.x-p.group.position.x)*(kb/(d||1)); e.kz+=(e.z-p.group.position.z)*(kb/(d||1));
       }
     }
@@ -1597,7 +1630,7 @@ const SHOP_ITEMS=[
   {id:'mpPotion', ic:'✦', name:'Mana Potion', desc:'Restore 70% mana for the next fight. Drink with 2.', price:10, key:'2',
    owned:()=>G.player?G.player.manaPotions:0, max:()=>6, canBuy:()=>G.player&&G.player.manaPotions<6,
    buy:()=>{ const p=G.player; if(p.manaPotions>=6) return 'Mana satchel full'; p.manaPotions++; return '+1 Mana Potion'; }},
-  {id:'heal', ic:'✚', name:'Full Heal', desc:'Bathe in emberlight — restore to full health.', price:28, key:'3',
+  {id:'heal', ic:'✚', name:'Full Heal', desc:'Bathe in emberlight — restore to full health.', price:BALANCE.fullHealPrice, key:'3',
    owned:()=>0, canBuy:()=>G.player&&G.player.hp<G.player.maxHp,
    buy:()=>{ const p=G.player; p.hp=p.maxHp; return 'Fully healed'; }},
   {id:'boonHp', ic:'♥', name:'Vigor Boon', desc:'+30 Max Health (and +30 now). Permanent for this run.', base:35, key:'4', boonKey:'hp',
@@ -2302,7 +2335,7 @@ function updateEnemies(dt){
       } else {
         e.parts.legL.rotation.x=0; e.parts.legR.rotation.x=0; e.group.position.y=0;
         e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.32,dt*8);
-        if(e.attackCd<=0&&!p.dead){ e.windup=0.44; e.attackCd=rand(1.25,1.75); }
+        if(e.attackCd<=0&&!p.dead){ e.windup=0.44; e.attackCd=rand(BALANCE.meleeCdMin,BALANCE.meleeCdMax); }
       }
     }
     // hurt flash
@@ -2525,7 +2558,7 @@ function updateLoot(dt){
       else if(l.kind==='mana'){ if(p.manaPotions<6){ p.manaPotions++; toast('+1 Mana Potion'); } else G.gold+=2; AudioSys.pickup(); }
       else if(l.kind==='blood'){ grantBloodlust(); }
       else if(l.kind==='essence'){
-        if(l.essence==='atk'){ p.atk=Math.round(p.atk*1.12+1); toast('+12% Damage'); }
+        if(l.essence==='atk'){ p.atk+=5; toast('+5 Attack'); }
         else if(l.essence==='vit'){ p.maxHp+=30; p.hp=Math.min(p.maxHp,p.hp+30); toast('+30 Max Health'); }
         else { p.speed=Math.round(p.speed*1.08*100)/100; toast('+8% Speed'); }
         AudioSys.essence(); spawnParticles(p.group.position.clone().setY(1.2),0xffe08a,10,{speed:3,life:0.5,size:0.9,grav:2});
@@ -3235,6 +3268,19 @@ const dbg={
   setStreak(n){ if(!G.player) return null; G.streak=Math.max(0,Math.round(n||0)); if(G.streak>G.bestStreak) G.bestStreak=G.streak; updateStreakLabel(G.streak>0?'pop':null); return dbg.streak(); },
   kill(n, delay){ const foes=G.enemies.filter(e=>e.dying===0).slice(0, n||G.enemies.length); foes.forEach((e,i)=>setTimeout(()=>{ if(e.dying===0) killEnemy(e); }, (i+1)*(delay===undefined?430:delay))); return foes.length; },
   takeHit(amount){ if(!G.player) return null; damagePlayer(amount===undefined?30:amount); return {hp:Math.round(G.player.hp), streak:G.streak}; },
+  /* ---- balance readout (QA + demo overlay) ---- */
+  balance(){ return Object.assign({},BALANCE); },
+  threat(){
+    const p=G.player; if(!p) return null;
+    const wd=1+G.wave*(BALANCE.waveDmg+G.wave*BALANCE.waveDmgSq);
+    const rows={};
+    for(const k in ENEMY_CFG){
+      const c=ENEMY_CFG[k];
+      const d=c.dmg*wd;
+      rows[k]={dmg:Math.round(d),pct:+(d/p.maxHp*100).toFixed(1)};
+    }
+    return {wave:G.wave,waveDmg:+wd.toFixed(2),maxHp:p.maxHp,rows};
+  },
   noBlood(on){ G.noBlood=!!on; return G.noBlood; },
   /* ---- demo / QA controls ---- */
   god(on){ if(on===undefined) return G.god; G.god=!!on; if(G.god&&G.player) G.player.hp=G.player.maxHp; toast(G.god?'GODMODE ON':'GODMODE OFF'); return G.god; },
@@ -3349,6 +3395,7 @@ const Demo={
   clear(){
     this.marks.slice().forEach(m=>this.unmark(m.id));
     this.cap(null); this.hl('#blood-buff',false); this.hl('#orb-hp',false);
+    const bp=document.getElementById('bal-panel'); if(bp) bp.classList.remove('on');
     dbg.autoSwing(false); clearBurns(); this.unduck(); this.running=false; return true;
   }
 };
@@ -3636,6 +3683,82 @@ Object.assign(dbg,{
     at(6100, ()=>d.takeComboReset());
     at(8200, ()=>d.takeComboEnd());
     return 'combo take scheduled';
+  },
+  /* ---- balance pass: a damage table over the arena + a stand-and-trade beat ---- */
+  balPanel(waves){
+    const wl=waves||[5,10];
+    const dmg=(k,w,m)=>{ const wd=1+w*(BALANCE.waveDmg+w*BALANCE.waveDmgSq); return Math.round(ENEMY_CFG[k].dmg*wd*(m||1)); };
+    const rows=[['Skeleton','skeleton'],['Ghoul','ghoul'],['Brute','brute'],['Boss slam','boss',1.35]];
+    const p=G.player;
+    let html='<div class="bp-h">ENEMY DAMAGE PER HIT</div><div class="bp-sub">'+(p?p.name:'champion')+' · '+(p?Math.round(p.maxHp):0)+' max HP</div><table><tr><th></th><th>WAVE '+wl[0]+'</th><th>WAVE '+wl[1]+'</th></tr>';
+    for(const [n,k,m] of rows) html+='<tr><td>'+n+'</td><td>'+dmg(k,wl[0],m)+'</td><td class="bp-hot bp-late">'+dmg(k,wl[1],m)+'</td></tr>';
+    html+='</table><div class="bp-foot">+9% per wave · +0.4% per wave²</div>';
+    let el=document.getElementById('bal-panel');
+    if(!el){ el=document.createElement('div'); el.id='bal-panel'; document.body.appendChild(el); }
+    el.innerHTML=html; el.classList.remove('reveal'); el.classList.add('on');
+    setTimeout(()=>el.classList.add('reveal'),2600);
+    return {waves:wl};
+  },
+  balPanelOff(){ const el=document.getElementById('bal-panel'); if(el) el.classList.remove('on'); return true; },
+  takeBalanceIntro(){
+    const d=dbg;
+    Demo.clear(); Demo.running=true;
+    if(G.state!=='playing') document.getElementById('btn-start').click();
+    d.ai(false); d.god(false); d.clearEnemies(); d.clearLoot();
+    G.wave=5; G.wavePending=false; G.waveActive=false;
+    G.gold=160;
+    const p=G.player; p.level=6; p.xpNext=xpFor(6); p.maxHp=380; p.hp=380; p.atk=30; p.potions=3;
+    d.tp(0,1.2); d.face(0,-3); d.aim(0,-3);
+    ['ai-indicator','ai-btn'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
+    document.getElementById('toast-layer').innerHTML='';
+    const bn=document.getElementById('banner'); if(bn) bn.className='';
+    Demo.cap('Balance pass — enemy damage per hit');
+    d.balPanel([5,10]);
+    return d.state();
+  },
+  takeBalanceFight(){
+    const d=dbg;
+    d.balPanelOff();
+    Demo.cap('A brute takes a fifth of your health — no more facetanking');
+    d.clearEnemies(); d.clearLoot(); d.aimOff();
+    G.wave=5; G.wavePending=false; G.waveActive=false;   // hold the shop until the take asks for it
+    const p=G.player; p.level=6; p.xpNext=xpFor(6); p.maxHp=380; p.hp=380; p.atk=30; p.potions=3;
+    d.tp(0,1.2); d.face(0,-3);
+    d.enemy('ghoul',2.4,-0.8);
+    d.enemy('brute',0.3,-2.8);
+    d.tank(380);
+    d.aim(0,-3);
+    d.autoSwing(true,600);
+    // one scripted potion keeps the take alive; it reads as the new sustain math
+    const drink=setInterval(()=>{
+      const q=G.player;
+      if(!q||q.dead||!G.enemies.some(e=>e.dying===0)){ clearInterval(drink); return; }
+      if(q.hp<q.maxHp*0.45&&q.potions>0){ tryPotion(false); clearInterval(drink); }
+    },600);
+    return d.state();
+  },
+  takeBalanceShop(){
+    const d=dbg;
+    d.autoSwing(false);
+    const bn=document.getElementById('banner'); if(bn) bn.className='';
+    document.getElementById('toast-layer').innerHTML='';
+    Demo.cap('Sustain trimmed — potions drop less, full heals cost more');
+    if(G.state==='playing'){ if(G.enemies.some(e=>e.dying===0)) d.killWave(); if(G.state==='playing') d.openShop(); }
+    const heal=[...document.querySelectorAll('#screen-shop .shop-item')].find(el=>/Full Heal/i.test(el.textContent));
+    if(heal) heal.classList.add('hl-pulse');
+    return {state:G.state,cost:BALANCE.fullHealPrice};
+  },
+  takeBalanceEnd(){
+    const d=dbg;
+    d.autoSwing(false);
+    if(G.state==='shop') d.closeShop();
+    d.clearEnemies(); d.clearLoot(); d.balPanelOff();
+    const p=G.player; if(p){ p.maxHp=380; p.hp=380; }
+    d.tp(0,1.2); d.face(0,-3); d.aim(0,-3);
+    const bn=document.getElementById('banner'); if(bn) bn.className='';
+    Demo.cap('Balance pass — enemy damage ×1.75 · +9%/wave · tighter sustain');
+    setTimeout(()=>{ d.freeze(true); window.__demoDone=true; document.title='DARKMARCH — demo ready'; },2600);
+    return true;
   },
   /* ---- the crypt set: mummy / werewolf / banshee demo beats ---- */
   snare(sec,f){ if(!G.player) return null; applySnare(G.player,sec===undefined?2.8:sec,f===undefined?0.5:f); return G.player.snareT; },
