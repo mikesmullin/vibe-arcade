@@ -274,6 +274,9 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
       <option value="ghoul">Ghoul</option>
       <option value="imp">Imp</option>
       <option value="brute">Brute</option>
+      <option value="acolyte">Acolyte</option>
+      <option value="stalker">Stalker</option>
+      <option value="necromancer">Necromancer</option>
       <option value="boss">Ember King</option>
     </select>
     <select id="pose-anim">
@@ -348,6 +351,9 @@ const ENEMY_CFG={
   ghoul:{name:'Ghoul', color:0x6f8f5a, hp:50, dmg:11, speed:4.3, r:0.62, scale:1.14, xp:30, gold:[2,5], weapon:'claw'},
   imp:{name:'Imp', color:0xb34a3a, hp:26, dmg:11, speed:5.9, r:0.45, scale:0.82, xp:34, gold:[3,6], weapon:'none'},
   brute:{name:'Brute', color:0x8a6f4d, hp:140, dmg:24, speed:2.7, r:0.95, scale:1.62, xp:70, gold:[6,12], weapon:'claw'},
+  acolyte:{name:'Acolyte', color:0x5a3f7a, hp:34, dmg:9, speed:3.05, r:0.5, scale:1.0, xp:38, gold:[3,6], weapon:'staff', ai:'ranged', deco:'orb'},
+  stalker:{name:'Stalker', color:0x7a2f38, hp:42, dmg:13, speed:5.3, r:0.5, scale:0.96, xp:42, gold:[3,7], weapon:'claw', ai:'charger', deco:'spikes'},
+  necromancer:{name:'Necromancer', color:0x2f4a4a, hp:76, dmg:10, speed:2.55, r:0.62, scale:1.12, xp:58, gold:[5,9], weapon:'staff', ai:'summoner', deco:'soul'},
   boss:{name:'THE EMBER KING', color:0xc2481f, hp:640, dmg:32, speed:2.45, r:1.5, scale:2.55, xp:420, gold:[70,110], weapon:'sword', boss:true}
 };
 function xpFor(level){ return 50+(level-1)*48; }
@@ -383,7 +389,12 @@ const AudioSys={
   boss(){ this.tone({freq:78,slide:44,type:'sawtooth',dur:1.0,gain:0.5}); this.noise({dur:0.8,freq:120,slide:60,gain:0.3}); },
   wave(){ this.tone({freq:392,type:'triangle',dur:0.14,gain:0.22}); this.tone({freq:523,type:'triangle',dur:0.2,gain:0.2,delay:0.14}); },
   ui(){ this.tone({freq:660,type:'square',dur:0.05,gain:0.08}); },
-  boom(){ this.tone({freq:120,slide:36,type:'sine',dur:0.45,gain:0.55}); this.noise({dur:0.4,freq:900,slide:120,gain:0.4,type:'lowpass'}); }
+  boom(){ this.tone({freq:120,slide:36,type:'sine',dur:0.45,gain:0.55}); this.noise({dur:0.4,freq:900,slide:120,gain:0.4,type:'lowpass'}); },
+  cast(){ this.tone({freq:170,slide:540,type:'triangle',dur:0.38,gain:0.15}); this.noise({dur:0.3,freq:900,slide:260,gain:0.07,q:2.2}); },
+  dark(){ this.tone({freq:430,slide:70,type:'sawtooth',dur:0.24,gain:0.17}); },
+  lunge(){ this.noise({dur:0.3,freq:520,slide:1700,gain:0.2,q:1.6}); this.tone({freq:150,slide:58,type:'sawtooth',dur:0.26,gain:0.2}); },
+  summon(){ [220,165,110].forEach((f,i)=>this.tone({freq:f,type:'sawtooth',dur:0.32,gain:0.12,delay:i*0.09})); this.noise({dur:0.55,freq:320,slide:80,gain:0.11}); },
+  mend(){ [440,554,660].forEach((f,i)=>this.tone({freq:f,type:'sine',dur:0.22,gain:0.1,delay:i*0.07})); }
 };
 
 /* ---------- renderer / scene ---------- */
@@ -696,6 +707,38 @@ function makePlayer(classKey){
 }
 
 /* ---------- enemies ---------- */
+/* silhouette props shared by live foes and the pose tool */
+function addEnemyDeco(b,cfg){
+  // caster / charger / summoner silhouettes
+  if(cfg.deco==='orb'){
+    const hood=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.52,7),new THREE.MeshStandardMaterial({color:0x2a1c3a,roughness:0.75}));
+    hood.position.y=1.72; b.group.add(hood);
+    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(0.16,0),new THREE.MeshBasicMaterial({color:0xc07aff}));
+    orb.position.set(0.46,1.05,0.55); b.group.add(orb);
+    const og=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xb46aff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.75}));
+    og.scale.set(1.3,1.3,1); orb.add(og);
+    const light=new THREE.PointLight(0xa95aff,0.8,4.5,2); orb.add(light);
+    b.castOrb=orb; b.castLight=light; b.castGlow=og;
+} else if(cfg.deco==='spikes'){
+    const sm=new THREE.MeshStandardMaterial({color:0x4a1c22,roughness:0.55,metalness:0.3,emissive:0x3a0a10,emissiveIntensity:0.5});
+    for(const sx of [-0.42,0.42]){
+      const sp=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.4,5),sm);
+      sp.position.set(sx,1.42,-0.12); sp.rotation.z=sx>0?-0.5:0.5; b.group.add(sp);
+    }
+    const eyeGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff3344,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.6}));
+    eyeGlow.scale.set(1.1,0.7,1); eyeGlow.position.set(0,1.62,0.3); b.group.add(eyeGlow);
+    b.eyeGlow=eyeGlow;
+} else if(cfg.deco==='soul'){
+    const hood=new THREE.Mesh(new THREE.ConeGeometry(0.36,0.6,7),new THREE.MeshStandardMaterial({color:0x12262a,roughness:0.8}));
+    hood.position.y=1.74; b.group.add(hood);
+    const soul=new THREE.Mesh(new THREE.IcosahedronGeometry(0.14,0),new THREE.MeshBasicMaterial({color:0x62ffc0}));
+    soul.position.set(0,2.0,0); b.group.add(soul);
+    const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x54ffb0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.7}));
+    sg.scale.set(1.5,1.5,1); soul.add(sg);
+    const light=new THREE.PointLight(0x4dffa8,0.8,5,2); soul.add(light);
+    b.soulOrb=soul; b.soulLight=light;
+}
+}
 function makeEnemy(type,x,z,elite){
   const cfg=ENEMY_CFG[type];
   const scale=cfg.scale*(elite?1.45:1);
@@ -705,6 +748,7 @@ function makeEnemy(type,x,z,elite){
     crown.position.set(0,1.95,0);
     b.group.add(crown);
   }
+  addEnemyDeco(b,cfg);
   // elite aura
   if(elite||cfg.boss){
     const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:cfg.boss?0xff5a2a:0xb44ad0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.32}));
@@ -723,6 +767,8 @@ function makeEnemy(type,x,z,elite){
     gold:cfg.gold,
     attackCd:rand(0.9,2.1), windup:0, flash:0, dying:0,
     walkPhase:rand(0,6), state:'chase', slamTimer:rand(5,7.5), kx:0, kz:0,
+    castCd:rand(1.4,2.6), castT:0, lungeCd:rand(1.2,2.4), lungeT:0, lungeHit:false, lungeDir:null,
+    summonT:rand(3.5,5.5), mendT:rand(4,6),
     bar:document.createElement('div'), lastHit:0, showBar:false
   };
   e.bar.className='ebar'+(e.elite?' elite':'')+(e.boss?' boss':'');
@@ -759,11 +805,15 @@ function spawnWave(){
     spawnEnemyAt('boss',pickSpawnPos(),false);
     const min=w>=10?4:3;
     for(let i=0;i<min;i++) spawnEnemyAt(w>=10?(i%2?'imp':'ghoul'):(i%2?'skeleton':'ghoul'),pickSpawnPos(),false);
+    if(w>=8) spawnEnemyAt('acolyte',pickSpawnPos(),false);   // ranged escort guards the king
     toast('The Ember King awakens…');
   } else {
     AudioSys.wave();
     const comp=waveComp(w);
     comp.forEach(kind=>spawnEnemyAt(kind,pickSpawnPos(),false));
+    if(w===3) toast('ACOLYTE — shadow bolts from range. Close the gap.');
+    if(w===4) toast('STALKER — it lunges. Sidestep the charge.');
+    if(w===6) toast('NECROMANCER — raises the dead. Kill it first.');
     if(w===3||w===7||w===9||w===13||w===17||w===21){ // elite wave
       const elitePos=pickSpawnPos();
       const eliteType=w>=9?'brute':(w>=7?'ghoul':'skeleton');
@@ -778,7 +828,13 @@ function waveComp(w){
   if(w>=2) comp.push(...Array(Math.floor(w*0.85)).fill('ghoul'));
   if(w>=3) comp.push(...Array(Math.floor(w*0.85)).fill('imp'));
   if(w>=4) comp.push(...Array(Math.floor((w-2)/2)).fill('brute'));
-  return comp.slice(0,20);
+  comp.length=Math.min(comp.length,20);
+  // swap a few melee slots for pressure units — waves never bloat
+  const swap=(type,n,pool)=>{ let k=0; for(let i=0;i<comp.length&&k<n;i++){ if(pool.includes(comp[i])){ comp[i]=type; k++; } } };
+  if(w>=3) swap('acolyte',Math.min(2,1+Math.floor((w-3)/4)),['skeleton']);
+  if(w>=4) swap('stalker',Math.min(2,1+Math.floor((w-4)/4)),['imp','ghoul']);
+  if(w>=6) swap('necromancer',1,['brute','ghoul']);
+  return comp;
 }
 function spawnEnemyAt(type,pos,elite){
   const e=makeEnemy(type,pos.x,pos.z,elite);
@@ -849,15 +905,20 @@ function dropLoot(e){
     if(e.boss) dropEssence(e.x+rand(-1.4,1.4),e.z+rand(-1.4,1.4),kinds[randi(0,2)]);
   }
 }
-function spawnProjectile(x,z,tx,tz,dmg,type){
-  const mesh=new THREE.Mesh(new THREE.SphereGeometry(type==='fireball'?0.34:0.26,10,8),new THREE.MeshBasicMaterial({color:type==='fireball'?0xffa03c:0x8fd3ff}));
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,color:type==='fireball'?0xff7a2a:0x66baff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.95}));
-  glow.scale.set(type==='fireball'?2.3:1.5,type==='fireball'?2.3:1.5,1); mesh.add(glow);
+function spawnProjectile(x,z,tx,tz,dmg,type,owner){
+  const enemy=owner==='enemy';
+  const rad=type==='fireball'?0.34:(type==='shadow'?0.3:0.26);
+  const col=type==='fireball'?0xffa03c:(type==='shadow'?0x9a4ae0:0x8fd3ff);
+  const gcol=type==='fireball'?0xff7a2a:(type==='shadow'?0xb46aff:0x66baff);
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(rad,10,8),new THREE.MeshBasicMaterial({color:col}));
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,color:gcol,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.95}));
+  const gs=type==='fireball'?2.3:(type==='shadow'?1.9:1.5);
+  glow.scale.set(gs,gs,1); mesh.add(glow);
   const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz)||1;
-  const speed=type==='fireball'?12.5:11;
+  const speed=type==='fireball'?12.5:(type==='shadow'?7.6:11);
   mesh.position.set(x,1.15,z);
   scene.add(mesh);
-  G.projectiles.push({mesh,x,z,vx:dx/d*speed,vz:dz/d*speed,dmg,type,life:1.5,trailT:0});
+  G.projectiles.push({mesh,x,z,vx:dx/d*speed,vz:dz/d*speed,dmg,type,owner:enemy?'enemy':'player',life:enemy?2.6:1.5,trailT:0});
 }
 
 /* ---------- helpers ---------- */
@@ -1373,6 +1434,143 @@ function setAI(on,msg){
 function takeoverFromAI(){ if(!G.ai) return; setAI(false,'You take over — good hunting'); }
 
 
+
+/* ---------- special enemy brains: ranged caster, lunging charger, summoner/healer ---------- */
+function updateSpecialEnemy(e,dt,dx,dz,d){
+  const p=G.player, kind=e.cfg.ai;
+  const px=p.group.position.x, pz=p.group.position.z;
+  const dd=d||0.0001;
+  const walk=(mx,mz,spd)=>{
+    const m=Math.hypot(mx,mz);
+    if(m>0.001){
+      e.x+=mx/m*spd*dt; e.z+=mz/m*spd*dt;
+      e.parts.legL.rotation.x=Math.sin(e.walkPhase)*0.55;
+      e.parts.legR.rotation.x=-Math.sin(e.walkPhase)*0.55;
+      e.group.position.y=Math.abs(Math.sin(e.walkPhase))*0.09;
+    } else {
+      e.parts.legL.rotation.x=lerp(e.parts.legL.rotation.x,0,dt*8);
+      e.parts.legR.rotation.x=lerp(e.parts.legR.rotation.x,0,dt*8);
+      e.group.position.y=lerp(e.group.position.y,0,dt*8);
+    }
+  };
+
+  if(kind==='ranged'){
+    /* Acolyte — kites at spell range and hurls shadow bolts */
+    e.castCd=Math.max(0,e.castCd-dt);
+    if(e.castT>0){
+      e.castT-=dt;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.35,dt*10);
+      if(e.parts.castLight) e.parts.castLight.intensity=1.1+Math.sin(G.time*22)*0.55;
+      if(e.parts.castGlow){ const gs=1.4+Math.sin(G.time*18)*0.3; e.parts.castGlow.scale.set(gs,gs,1); }
+      walk(0,0,e.speed);
+      if(e.castT<=0){
+        e.parts.arm.rotation.x=-1.1;
+        spawnProjectile(e.x,e.z,px,pz,Math.max(1,Math.round(e.dmg*1.05)),'shadow','enemy');
+        AudioSys.dark();
+        spawnParticles(new THREE.Vector3(e.x+0.35,1.35,e.z),0xb46aff,8,{speed:1.9,life:0.35,size:0.85,grav:0.4});
+        e.castCd=rand(2.3,3.4);
+      }
+    } else {
+      let mx=0,mz=0;
+      if(d>8.8){ mx=dx/dd; mz=dz/dd; }
+      else if(d<6.2){ mx=-dx/dd; mz=-dz/dd; }
+      else { const s=Math.sin(G.time*0.9+e.walkPhase)>0?1:-1; mx=dz/dd*s*0.7; mz=-dx/dd*s*0.7; }
+      walk(mx,mz,e.speed);
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.5,dt*6);
+      if(e.castCd<=0&&d<11&&!p.dead){ e.castT=0.62; AudioSys.cast(); }
+    }
+    if(e.parts.castOrb) e.parts.castOrb.rotation.y+=dt*2.2;
+
+  } else if(kind==='charger'){
+    /* Stalker — stalks, telegraphs, then hurls itself across the floor */
+    e.lungeCd=Math.max(0,e.lungeCd-dt);
+    if(e.state==='lungeWind'){
+      e.lungeT-=dt;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-1.6,dt*10);
+      e.group.rotation.x=lerp(e.group.rotation.x,0.16,dt*8);
+      walk(0,0,e.speed);
+      if(e.parts.eyeGlow) e.parts.eyeGlow.material.opacity=0.65+0.35*Math.sin(G.time*26);
+      if(e.lungeT<=0){
+        e.state='lunge'; e.lungeT=0.36; e.lungeHit=false;
+        e.lungeDir={x:dx/dd,z:dz/dd};
+        AudioSys.lunge();
+        spawnParticles(new THREE.Vector3(e.x,0.55,e.z),0xff4433,10,{speed:2.6,life:0.4,size:1.0,grav:2});
+      }
+    } else if(e.state==='lunge'){
+      e.lungeT-=dt;
+      const ld=e.lungeDir||{x:dx/dd,z:dz/dd};
+      e.x+=ld.x*15.5*dt; e.z+=ld.z*15.5*dt;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,1.5,dt*14);
+      e.parts.legL.rotation.x=0.9; e.parts.legR.rotation.x=-0.9;
+      if(Math.random()<dt*30) spawnParticles(new THREE.Vector3(e.x,0.5,e.z),0xff5533,1,{speed:0.8,life:0.3,size:0.7,grav:0});
+      if(!e.lungeHit&&!p.dead&&dist2d(e.x,e.z,px,pz)<e.r+1.0){
+        e.lungeHit=true;
+        damagePlayer(Math.round(e.dmg*1.15)); shake(0.28);
+        spawnParticles(new THREE.Vector3(px,1.0,pz),0xff4433,12,{speed:3.4,life:0.5,size:1.1,grav:3});
+      }
+      if(e.lungeT<=0){ e.state='recover'; e.lungeT=0.55; e.group.rotation.x=0; e.lungeCd=rand(2.2,3.2); }
+    } else if(e.state==='recover'){
+      e.lungeT-=dt; walk(0,0,e.speed);
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.3,dt*7);
+      if(e.lungeT<=0) e.state='chase';
+    } else {
+      const mx=dx/dd, mz=dz/dd;
+      if(d>2.1) walk(mx,mz,e.speed*1.05);
+      else if(d<1.35) walk(-mx,-mz,e.speed*0.7);
+      else walk(0,0,e.speed);
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.45,dt*7);
+      if(e.lungeCd<=0&&d>1.9&&d<9.5&&!p.dead){ e.state='lungeWind'; e.lungeT=0.42; }
+      if(e.attackCd<=0&&d<e.r+1.05&&!p.dead){
+        e.attackCd=1.5;
+        damagePlayer(Math.round(e.dmg*0.8));
+        spawnParticles(new THREE.Vector3(px,1.0,pz),0xff4433,8,{speed:3,life:0.4,size:1.0,grav:3});
+      }
+    }
+    if(e.parts.eyeGlow&&e.state!=='lungeWind') e.parts.eyeGlow.material.opacity=0.6;
+
+  } else if(kind==='summoner'){
+    /* Necromancer — raises skeletons and mends wounded allies */
+    e.summonT-=dt; e.mendT-=dt;
+    let mx=0,mz=0;
+    if(d>8.2){ mx=dx/dd; mz=dz/dd; }
+    else if(d<5.2){ mx=-dx/dd; mz=-dz/dd; }
+    else { const s=Math.sin(G.time*0.7+e.walkPhase)>0?1:-1; mx=dz/dd*s*0.55; mz=-dx/dd*s*0.55; }
+    walk(mx,mz,e.speed);
+    e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.7+Math.sin(G.time*2)*0.15,dt*5);
+    if(e.parts.soulOrb){
+      e.parts.soulOrb.rotation.y+=dt*1.8;
+      e.parts.soulOrb.position.y=2.0+Math.sin(G.time*2.4)*0.08;
+    }
+    if(e.summonT<=0&&!p.dead){
+      e.summonT=rand(6.5,8.5);
+      const alive=aliveEnemies().length;
+      if(alive<14){
+        AudioSys.summon(); shake(0.16);
+        spawnRing(e.x,e.z,0x54ffb0,2.6);
+        const n=alive<9?2:1;
+        for(let k=0;k<n;k++){
+          const a=rand(0,TAU), rr=rand(1.4,2.4);
+          spawnEnemyAt('skeleton',{x:clamp(e.x+Math.cos(a)*rr,-WORLD.half+2,WORLD.half-2),z:clamp(e.z+Math.sin(a)*rr,-WORLD.half+2,WORLD.half-2)},false);
+        }
+        spawnParticles(new THREE.Vector3(e.x,1.0,e.z),0x54ffb0,18,{speed:2.6,life:0.7,size:1.1,grav:1.4});
+        floatText(e.group.position,'SUMMON','heal');
+      }
+    }
+    if(e.mendT<=0){
+      e.mendT=rand(4.5,6);
+      let healed=0;
+      for(const o of G.enemies){
+        if(o===e||o.dying>0||o.hp>=o.maxHp) continue;
+        if(dist2d(e.x,e.z,o.x,o.z)>7) continue;
+        const amt=Math.max(1,Math.round(o.maxHp*0.18));
+        o.hp=Math.min(o.maxHp,o.hp+amt); healed++;
+        floatText(o.group.position,'+'+amt,'heal');
+        spawnParticles(new THREE.Vector3(o.x,1.1,o.z),0x54ffb0,6,{speed:1.6,life:0.5,size:0.8,grav:-1.2});
+      }
+      if(healed){ AudioSys.mend(); spawnRing(e.x,e.z,0x54ffb0,7); }
+    }
+  }
+}
 function updateEnemies(dt){
   const p=G.player;
   for(let i=G.enemies.length-1;i>=0;i--){
@@ -1465,25 +1663,27 @@ function updateEnemies(dt){
       }
     }
     if(e.state==='slamWindup') return;
-    // windup (attacking)
-    if(e.windup>0){
-      e.windup-=dt;
-      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.45,dt*9);
-      if(e.windup<=0){
-        // strike
-        e.parts.arm.rotation.x=-1.05;
-        if(d<e.r+1.25&&!p.dead) damagePlayer(e.dmg);
+    if(e.cfg.ai){ updateSpecialEnemy(e,dt,dx,dz,d); } else {
+      // windup (attacking)
+      if(e.windup>0){
+        e.windup-=dt;
+        e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.45,dt*9);
+        if(e.windup<=0){
+          // strike
+          e.parts.arm.rotation.x=-1.05;
+          if(d<e.r+1.25&&!p.dead) damagePlayer(e.dmg);
+        }
+      } else if(d>e.r+0.95){
+        const sp=e.speed;
+        e.x+=dx/d*sp*dt; e.z+=dz/d*sp*dt;
+        e.parts.legL.rotation.x=Math.sin(e.walkPhase)*0.55;
+        e.parts.legR.rotation.x=-Math.sin(e.walkPhase)*0.55;
+        e.group.position.y=Math.abs(Math.sin(e.walkPhase))*0.09;
+      } else {
+        e.parts.legL.rotation.x=0; e.parts.legR.rotation.x=0; e.group.position.y=0;
+        e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.32,dt*8);
+        if(e.attackCd<=0&&!p.dead){ e.windup=0.44; e.attackCd=rand(1.25,1.75); }
       }
-    } else if(d>e.r+0.95){
-      const sp=e.speed;
-      e.x+=dx/d*sp*dt; e.z+=dz/d*sp*dt;
-      e.parts.legL.rotation.x=Math.sin(e.walkPhase)*0.55;
-      e.parts.legR.rotation.x=-Math.sin(e.walkPhase)*0.55;
-      e.group.position.y=Math.abs(Math.sin(e.walkPhase))*0.09;
-    } else {
-      e.parts.legL.rotation.x=0; e.parts.legR.rotation.x=0; e.group.position.y=0;
-      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.32,dt*8);
-      if(e.attackCd<=0&&!p.dead){ e.windup=0.44; e.attackCd=rand(1.25,1.75); }
     }
     // hurt flash
     if(e.flash>0){
@@ -1525,15 +1725,27 @@ function updateProjectiles(dt){
     pr.life-=dt;
     pr.x+=pr.vx*dt; pr.z+=pr.vz*dt; pr.mesh.position.x=pr.x; pr.mesh.position.z=pr.z;
     pr.trailT-=dt;
-    if(pr.trailT<=0){ pr.trailT=0.04; spawnParticles(new THREE.Vector3(pr.x,1.15,pr.z),pr.type==='fireball'?0xff7a2a:0x66baff,1,{speed:0.6,life:0.32,size:0.85,grav:0}); }
+    if(pr.trailT<=0){
+      pr.trailT=0.04;
+      const tc=pr.type==='fireball'?0xff7a2a:(pr.type==='shadow'?0xb46aff:0x66baff);
+      spawnParticles(new THREE.Vector3(pr.x,1.15,pr.z),tc,1,{speed:0.6,life:0.32,size:0.85,grav:0});
+    }
     let boom=false;
     if(pr.life<=0||Math.abs(pr.x)>WORLD.half-0.6||Math.abs(pr.z)>WORLD.half-0.6){ boom=true; }
-    for(const e of G.enemies){
-      if(e.dying>0) continue;
-      if(dist2d(pr.x,pr.z,e.x,e.z)<0.6+e.r){ boom=true; break; }
+    if(pr.owner==='enemy'){
+      const pl=G.player;
+      if(!boom&&pl&&!pl.dead&&dist2d(pr.x,pr.z,pl.group.position.x,pl.group.position.z)<0.95){ damagePlayer(pr.dmg); boom=true; }
+    } else {
+      for(const e of G.enemies){
+        if(e.dying>0) continue;
+        if(dist2d(pr.x,pr.z,e.x,e.z)<0.6+e.r){ boom=true; break; }
+      }
     }
     if(boom){
-      if(pr.type==='fireball'){
+      if(pr.owner==='enemy'){
+        spawnParticles(new THREE.Vector3(pr.x,1.15,pr.z),0xb46aff,10,{speed:3,life:0.4,size:1.0,grav:2.4});
+        AudioSys.dark();
+      } else if(pr.type==='fireball'){
         AudioSys.boom();
         spawnParticles(new THREE.Vector3(pr.x,1.1,pr.z),0xff7a2a,32,{speed:6,life:0.6,size:1.4,grav:3.5});
         spawnRing(pr.x,pr.z,0xff7a2a,2.2);
@@ -1796,7 +2008,7 @@ $('btn-rise').addEventListener('click',()=>riseAgain());
 $('btn-abandon').addEventListener('click',()=>{ AudioSys.ui(); quitToTitle(); });
 
 /* ============================================================
-   POSE TOOL — ?pose=<model>  (crusader/rogue/mage/skeleton/ghoul/imp/brute/boss)
+   POSE TOOL — ?pose=<model>  (crusader/rogue/mage/skeleton/ghoul/imp/brute/acolyte/stalker/necromancer/boss)
    ============================================================ */
 let POSE=null;
 let poseRig=null, poseGround=null;
@@ -1808,7 +2020,7 @@ function poseKey(char,animCache){
   if(m==='inv') return 'skeleton';
   return m;
 }
-function poseModels(){ return ['crusader','rogue','mage','skeleton','ghoul','imp','brute','boss']; }
+function poseModels(){ return ['crusader','rogue','mage','skeleton','ghoul','imp','brute','acolyte','stalker','necromancer','boss']; }
 function buildPoseModel(name){
   if(POSE&&POSE.parts) scene.remove(POSE.parts.group);
   const model=poseKey(name);
@@ -1822,6 +2034,7 @@ function buildPoseModel(name){
     crown.position.set(0,1.95,0);
     b.group.add(crown);
   }
+  if(!isPlayer) addEnemyDeco(b,cfg);
   const scale=cfg.scale||1;
   const prevAnim=POSE&&['swing','walk','idle'].indexOf(POSE.anim)>=0?POSE.anim:'swing';
   const prevT=POSE?POSE.t:0, prevPhase=POSE?POSE.phase:0, prevSpeed=POSE?POSE.speed:1;
@@ -2338,18 +2551,20 @@ const Demo={
     if(text){ this.capEl.textContent=text; this.capEl.classList.add('on'); }
     else this.capEl.classList.remove('on');
     return text||null; },
-  mark(id,x,z,text){ this.unmark(id);
+  mark(id,x,z,text,foe){ this.unmark(id);
     const el=document.createElement('div');
     el.className='demo-mark';
     el.innerHTML='<span>'+text+'</span>';
     document.body.appendChild(el);
-    this.marks.push({id,el,x,z});
+    this.marks.push({id,el,x,z,foe:foe||null});
     if(!this.raf) this.tickMarks();
     return id; },
+  markFoe(id,foe,text){ if(!foe) return null; return this.mark(id,foe.x,foe.z,text,foe); },
   unmark(id){ this.marks=this.marks.filter(m=>{ if(m.id===id){ m.el.remove(); return false; } return true; }); return true; },
   tickMarks(){
     for(const m of this.marks){
-      const s=worldToScreen(new THREE.Vector3(m.x,1.55,m.z));
+      const src=m.foe||m;
+      const s=worldToScreen(new THREE.Vector3(src.x,1.55,src.z));
       m.el.style.left=Math.round(s.x)+'px';
       m.el.style.top=Math.round(s.y)+'px';
       m.el.style.display=s.behind?'none':'block';
@@ -2372,6 +2587,7 @@ Object.assign(dbg,{
   lootLock(on){ G.lootLock=!!on; return G.lootLock; },
   cap(t){ return Demo.cap(t); },
   mark(id,x,z,t){ return Demo.mark(id,x,z,t); },
+  markFoe(id,foe,t){ return Demo.markFoe(id,foe,t); },
   unmark(id){ return Demo.unmark(id); },
   hl(sel,on){ return Demo.hl(sel,on); },
   tank(hp){ const e=G.enemies.filter(e=>e.dying===0).pop(); if(!e) return null; e.maxHp=hp||900; e.hp=e.maxHp; return {t:e.type,hp:e.hp}; },
