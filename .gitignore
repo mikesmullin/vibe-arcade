@@ -7,3 +7,6 @@ artman/scratch/
 artman/__pycache__/
 .obsidian/
 *.canvas
+demo-*.mp4
+calib*.mp4
+.frames/
