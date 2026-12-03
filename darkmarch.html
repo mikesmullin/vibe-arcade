@@ -16,11 +16,21 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 #minimap{border:1px solid #4a3a22;background:rgba(10,8,14,.78);border-radius:6px;box-shadow:0 0 18px rgba(0,0,0,.6)}
 #wave-label{margin-top:8px;font-size:15px;letter-spacing:3px;color:#d8c690;font-weight:700}
 #kills-label{font-size:11px;color:#968b78;letter-spacing:1px;margin-top:3px}
+#streak-label{margin-top:6px;font-size:15px;font-weight:800;letter-spacing:2px;color:#8f8271;text-shadow:0 2px 3px #000;transition:color .2s;display:flex;gap:8px;align-items:baseline;transform-origin:left top}
+#streak-label .streak-mult{color:#ffcf6e;font-size:17px;text-shadow:0 0 12px rgba(255,180,60,.55),0 2px 3px #000}
+#streak-label.t1{color:#7dff8a;text-shadow:0 0 12px rgba(125,255,138,.5),0 2px 3px #000}
+#streak-label.t2{color:#ffd76a;text-shadow:0 0 12px rgba(255,215,106,.55),0 2px 3px #000}
+#streak-label.t3{color:#ff8a3c;text-shadow:0 0 16px rgba(255,120,40,.65),0 2px 3px #000}
+#streak-label.pop{animation:streakPop .45s ease}
+#streak-label.lost{animation:streakLostFlash .55s ease}
+@keyframes streakPop{0%{transform:scale(.72)}55%{transform:scale(1.24)}100%{transform:scale(1)}}
+@keyframes streakLostFlash{0%{filter:drop-shadow(0 0 15px rgba(255,60,40,.95));transform:scale(1.18)}100%{filter:none;transform:none}}
 #gold-label{position:absolute;top:16px;right:20px;font-size:22px;color:#ffd76a;text-shadow:0 0 10px rgba(255,180,60,.45),0 2px 2px #000;display:flex;gap:9px;align-items:center;letter-spacing:1px}
 #gold-label .coin-ico{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,#d4a02e 60%,#7a5210);box-shadow:0 0 8px rgba(255,200,80,.7)}
 #banner{position:absolute;top:19%;width:100%;text-align:center;font-size:44px;font-weight:800;letter-spacing:11px;color:#f2d98c;text-shadow:0 0 26px rgba(255,150,40,.55),0 4px 8px #000;opacity:0;pointer-events:none}
 #banner.show{animation:bannerIn 2.6s ease forwards}
 #banner.frenzy{color:#ff8a4a;font-size:40px;letter-spacing:8px;text-shadow:0 0 30px rgba(255,60,20,.95),0 4px 8px #000}
+#banner.combo{color:#ffcf6e;font-size:42px;letter-spacing:9px;text-shadow:0 0 30px rgba(255,170,40,.9),0 4px 8px #000}
 @keyframes bannerIn{0%{opacity:0;transform:scale(.9)}12%{opacity:1;transform:scale(1.04)}26%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
 #bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:16px}
 .orb{position:relative;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 45%, #1d0709 0%, #0a0305 72%);border:2px solid #42301c;box-shadow:inset 0 0 20px #000, 0 4px 16px rgba(0,0,0,.75);overflow:hidden}
@@ -229,6 +239,7 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
     <canvas id="minimap" width="150" height="150"></canvas>
     <div id="wave-label">WAVE 1</div>
     <div id="kills-label">Slain: 0</div>
+    <div id="streak-label">⚡ Streak 0</div>
   </div>
   <div id="gold-label"><span class="coin-ico"></span><span id="gold-val">0</span></div>
   <button id="ai-btn" class="on">AI DEMO</button>
@@ -291,6 +302,7 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
       <div class="death-stat"><div class="v" id="ds-wave">1</div><div class="l">WAVE</div></div>
       <div class="death-stat"><div class="v" id="ds-kills">0</div><div class="l">SLAIN</div></div>
       <div class="death-stat"><div class="v" id="ds-gold">0</div><div class="l">GOLD</div></div>
+      <div class="death-stat"><div class="v" id="ds-streak">0</div><div class="l">BEST STREAK</div></div>
     </div>
     <div class="death-btns">
       <button class="btn" id="btn-rise">↻ Rise Again</button>
@@ -848,10 +860,11 @@ const G={
   state:'title', cls:'crusader', selectedClass:'crusader',
   player:null, enemies:[], loots:[], projectiles:[], rings:[], burns:[],
   wave:0, kills:0, gold:0, time:0,
+  streak:0, bestStreak:0,
   waveTimer:0, wavePending:false,
   deathT:0, shake:0, hurtFlash:0, goldFlash:0, bloodFlash:0,
   mouseDown:false, skillPressed:false,
-  ai:true, autoReviveTimer:null, god:false, frozen:false, aimLock:null, enemyHold:false, xpLock:false, lootLock:false,
+  ai:true, autoReviveTimer:null, god:false, frozen:false, aimLock:null, enemyHold:false, xpLock:false, lootLock:false, noBlood:false,
   boons:{hp:0,atk:0,cdr:0}, shopTimer:null
 };
 let selectedClass='crusader';
@@ -1061,11 +1074,48 @@ function dropBlood(x,z){
   g.position.set(x,0.46,z); scene.add(g);
   G.loots.push({kind:'blood',mesh:g,x,z,bob:rand(0,TAU),gem,ring,light});
 }
-function dropLoot(e){
+/* ---------- combo / streak multiplier ----------
+   Consecutive kills without taking damage build a streak; every 5 of them
+   raise the multiplier on gold and XP (capped at x8). Taking a hit resets it. */
+function streakMult(){ return 1 + Math.min(7, Math.floor(G.streak / 5)); }
+function updateStreakLabel(mode){
+  const el=$('streak-label'); if(!el) return;
+  const n=G.streak, m=streakMult();
+  el.classList.remove('pop','lost');
+  void el.offsetWidth;
+  if(mode) el.classList.add(mode);
+  el.classList.toggle('t1', n>=5&&n<10);
+  el.classList.toggle('t2', n>=10&&n<20);
+  el.classList.toggle('t3', n>=20);
+  el.innerHTML = n>0 ? '⚡ Streak '+n+(m>1?' <span class="streak-mult">×'+m+'</span>':'') : '⚡ Streak 0';
+}
+function bumpStreak(){
+  G.streak++;
+  if(G.streak>G.bestStreak) G.bestStreak=G.streak;
+  const before=1+Math.min(7,Math.floor((G.streak-1)/5));
+  const after=streakMult();
+  updateStreakLabel('pop');
+  if(after>before){
+    banner('⚡ ×'+after+' COMBO','combo');
+    flashGold();
+    AudioSys.essence();
+  }
+  return G.streak;
+}
+function loseStreak(){
+  if(G.streak<=0) return;
+  const lost=G.streak;
+  G.streak=0;
+  updateStreakLabel('lost');
+  if(lost>=5) toast('STREAK LOST — '+lost+' slain without a hit');
+}
+
+function dropLoot(e, mult){
   if(G.lootLock) return;   // scripted takes place their own loot
   const g=e.gold;
   let total=randi(g[0],g[1]);
   if(e.elite||e.boss) total=Math.round(total*3);
+  if(mult&&mult>1) total=Math.round(total*mult);
   const coins=e.boss?7:randi(2,3);
   for(let i=0;i<coins;i++){
     const a=rand(0,TAU), rr=rand(0.3,1.2);
@@ -1074,7 +1124,7 @@ function dropLoot(e){
   const potionChance=e.elite?1:(e.boss?1:0.34);
   if(Math.random()<potionChance) dropPotion(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6),false);
   if(Math.random()<(e.elite?0.85:0.2)) dropPotion(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6),true);
-  const bloodChance=e.boss?1:(e.elite?0.5:0.08);
+  const bloodChance=G.noBlood?0:(e.boss?1:(e.elite?0.5:0.08));
   if(Math.random()<bloodChance) dropBlood(e.x+rand(-0.6,0.6),e.z+rand(-0.6,0.6));
   const essenceChance=e.boss?1:(e.elite?0.6:0.11);
   if(Math.random()<essenceChance){
@@ -1133,11 +1183,13 @@ function damageEnemy(e,amount,crit){
 function killEnemy(e){
   e.dying=0.0001;
   G.kills++;
+  bumpStreak();
+  const mult=streakMult();
   if(e.bar&&e.bar.parentNode) e.bar.style.opacity='0';
   spawnParticles(new THREE.Vector3(e.x,1.1,e.z),e.boss?0xff5a2a:0x8a5ad0,e.boss?44:e.elite?22:12,{speed:e.boss?6:4.2,life:0.85,size:e.boss?1.6:1.15,grav:2.4,upBias:1.25});
   AudioSys.death({pos:{x:e.x,y:1.1,z:e.z}});
-  dropLoot(e);
-  addXP(e.xp);
+  dropLoot(e,mult);
+  addXP(Math.round(e.xp*mult));
 }
 function damagePlayer(amount){
   const p=G.player;
@@ -1147,6 +1199,7 @@ function damagePlayer(amount){
   p.hp-=dmg;
   shake(0.32); G.hurtFlash=1; AudioSys.hurt();
   floatText(p.group.position,'-'+dmg,'hurt');
+  loseStreak();
   if(p.hp<=0){ p.hp=0; onPlayerDeath(); }
 }
 function onPlayerDeath(){
@@ -1406,6 +1459,7 @@ function nextWave(){
   spawnWave();
 }
 function resetCombatState(){
+  G.streak=0; G.bestStreak=0;
   // remove all enemies/loot/projectiles
   for(const e of G.enemies) destroyEnemy(e);
   G.enemies=[];
@@ -2376,6 +2430,7 @@ function startGame(classKey){
   G.wavePending=false; G.waveTimer=0; G.shake=0; G.hurtFlash=0; G.goldFlash=0;
   G.deathT=0; G.waveActive=false; G.bloodFlash=0;
   G.mouseDown=false;
+  G.streak=0; G.bestStreak=0; updateStreakLabel(null);
   const cfg=CLASSES[classKey];
   $('class-name').textContent=cfg.name.toUpperCase();
   const si=qs('#sk-skill .ic'); if(si) si.textContent=cfg.ico;
@@ -2409,6 +2464,7 @@ function showDeathScreen(){
   $('ds-wave').textContent=G.wave;
   $('ds-kills').textContent=G.kills;
   $('ds-gold').textContent=G.gold;
+  $('ds-streak').textContent=G.bestStreak;
 }
 function updateTitle(dt){
   if(aimMarker) aimMarker.visible=false;
@@ -2911,6 +2967,12 @@ const dbg={
   bloodAt(x,z){ dropBlood(x===undefined?G.player.group.position.x+1.6:x, z===undefined?G.player.group.position.z+0.6:z); return G.loots.filter(l=>l.kind==='blood').length; },
   bloodTime(){ return G.player?G.player.bloodT:null; },
   clearBlood(){ if(G.player) endBloodlust(G.player); return true; },
+  /* ---- combo / streak ---- */
+  streak(){ return {streak:G.streak, mult:streakMult(), best:G.bestStreak}; },
+  setStreak(n){ if(!G.player) return null; G.streak=Math.max(0,Math.round(n||0)); if(G.streak>G.bestStreak) G.bestStreak=G.streak; updateStreakLabel(G.streak>0?'pop':null); return dbg.streak(); },
+  kill(n, delay){ const foes=G.enemies.filter(e=>e.dying===0).slice(0, n||G.enemies.length); foes.forEach((e,i)=>setTimeout(()=>{ if(e.dying===0) killEnemy(e); }, (i+1)*(delay===undefined?430:delay))); return foes.length; },
+  takeHit(amount){ if(!G.player) return null; damagePlayer(amount===undefined?30:amount); return {hp:Math.round(G.player.hp), streak:G.streak}; },
+  noBlood(on){ G.noBlood=!!on; return G.noBlood; },
   /* ---- demo / QA controls ---- */
   god(on){ if(on===undefined) return G.god; G.god=!!on; if(G.god&&G.player) G.player.hp=G.player.maxHp; toast(G.god?'GODMODE ON':'GODMODE OFF'); return G.god; },
   hp(v){ if(!G.player) return null; G.player.hp=clamp(v===undefined?G.player.maxHp:v,0,G.player.maxHp); return Math.round(G.player.hp); },
@@ -2978,7 +3040,7 @@ const dbg={
   },
   foes(){ return G.enemies.filter(e=>e.dying===0).map(e=>({t:e.type,hp:Math.round(e.hp),d:+dist2d(G.player.group.position.x,G.player.group.position.z,e.x,e.z).toFixed(2)})); },
   setBlood(sec){ const p=G.player; if(!p) return null; if(sec>0) grantBloodlust(); p.bloodT=clamp(sec||0,0,BLOOD_MAX); if(p.bloodT<=0) endBloodlust(p); return p.bloodT; },
-  state(){ return G.player?{hp:Math.round(G.player.hp),maxHp:G.player.maxHp,atk:G.player.atk,bloodT:+G.player.bloodT.toFixed(2),cd:G.player.cd,attackCd:+G.player.attackCd.toFixed(2),loot:G.loots.map(l=>l.kind),wave:G.wave,kills:G.kills}:null; },
+  state(){ return G.player?{hp:Math.round(G.player.hp),maxHp:G.player.maxHp,atk:G.player.atk,bloodT:+G.player.bloodT.toFixed(2),cd:G.player.cd,attackCd:+G.player.attackCd.toFixed(2),loot:G.loots.map(l=>l.kind),wave:G.wave,kills:G.kills,streak:G.streak,mult:streakMult(),bestStreak:G.bestStreak}:null; },
   stepBack(){ poseStep(-1); },
   stepBack2(){ poseStep(-2); },
   info(){ return POSE?{ model:POSE.model, anim:POSE.anim, dist:POSE.dist, yaw:POSE.yaw*180/Math.PI, elev:POSE.elev*180/Math.PI }:null; }
@@ -3257,6 +3319,59 @@ Object.assign(dbg,{
       ['ai-indicator','ai-btn'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
       window.__demoDone=true; document.title='DARKMARCH — demo ready'; },2600);
     return true;
+  },
+  /* ---- combo / streak take: one call per narrated moment ---- */
+  takeComboIntro(){
+    const d=dbg;
+    Demo.clear(); Demo.running=true; Demo.duck();
+    if(G.state!=='playing') document.getElementById('btn-start').click();
+    d.ai(false); d.god(true); d.hold(true); d.xpLock(false); d.lootLock(false); d.noBlood(true);
+    d.clearEnemies(); d.clearLoot();
+    G.wave=1; G.kills=0; G.gold=0;
+    d.tp(0,0.9); d.face(0,-6);
+    // a spread of foes close enough to the hero for the boosted gold to fly in
+    d.enemy('skeleton',-1.7,-1.2); d.enemy('ghoul',1.7,-1.3); d.enemy('skeleton',-0.4,-2.6,true);
+    d.enemy('skeleton',1.1,-2.3); d.enemy('ghoul',-1.3,-2.4); d.enemy('skeleton',0.5,-3.1);
+    d.enemy('imp',-2.4,-2.6,true); d.enemy('skeleton',2.4,-2.7); d.enemy('ghoul',-0.2,-3.9);
+    d.enemy('skeleton',1.8,-3.7); d.enemy('imp',-1.9,-3.6);
+    d.aim(0,-3);
+    document.getElementById('toast-layer').innerHTML='';
+    const bn=document.getElementById('banner'); if(bn) bn.className='';
+    d.setStreak(0);
+    Demo.cap('Kills build the streak — gold and XP scale with it');
+    Demo.hl('#streak-label',true);
+    return d.state();
+  },
+  takeComboKills(){
+    const d=dbg;
+    const n=d.kill(10, 430);   // one foe down every ~430 ms, from the front of the line (one stays for the hit)
+    return {kills:n, streak:dbg.streak()};
+  },
+  takeComboReset(){
+    const d=dbg;
+    if(G.player && (G.player.bloodT>0 || G.player.bloodAura)) d.clearBlood();
+    d.god(false);
+    Demo.cap('One hit — the streak breaks');
+    const r=d.takeHit(34);
+    return {hit:r, streak:dbg.streak()};
+  },
+  takeComboEnd(){
+    const d=dbg;
+    Demo.cap('Combo — kills without taking damage build a multiplier on gold and XP');
+    setTimeout(()=>{ d.xpLock(false); d.lootLock(false); d.noBlood(false); d.hold(false); d.freeze(true);
+      Demo.unduck(); Demo.hl('#streak-label',false);
+      ['ai-indicator','ai-btn'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
+      window.__demoDone=true; document.title='DARKMARCH — demo ready'; },3400);
+    return true;
+  },
+  /* ---- one-shot scripted take: the whole combo story on a page-side timeline ---- */
+  takeCombo(){
+    const d=dbg, at=(ms,fn)=>setTimeout(fn,ms);
+    d.takeComboIntro();
+    at(700,  ()=>d.takeComboKills());
+    at(6100, ()=>d.takeComboReset());
+    at(8200, ()=>d.takeComboEnd());
+    return 'combo take scheduled';
   }
 });
 window.dbg=dbg;
