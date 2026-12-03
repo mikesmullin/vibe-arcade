@@ -75,10 +75,18 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 #blood-buff .bl-bar{width:112px;height:6px;background:rgba(20,4,8,.85);border:1px solid #7a1a24;border-radius:4px;overflow:hidden}
 #blood-buff .bl-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7a0a14,#ff2a3a 60%,#ff8f98);box-shadow:0 0 8px rgba(255,40,60,.8)}
 #blood-buff .bl-secs{font-size:9px;color:#e8b4ba;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#snare-buff{position:fixed;bottom:140px;left:calc(50% + 252px);transform:translateX(-50%);z-index:14;display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#snare-buff.on{display:flex;animation:snarePulse 1.0s ease-in-out infinite}
+@keyframes snarePulse{0%,100%{filter:drop-shadow(0 0 4px rgba(220,200,140,.45))}50%{filter:drop-shadow(0 0 13px rgba(220,200,140,.9))}}
+#snare-buff .bl-label{font-size:9px;letter-spacing:3px;color:#e8d6a0;font-weight:700;text-shadow:0 1px 3px #000}
+#snare-buff .bl-bar{width:112px;height:6px;background:rgba(14,10,4,.85);border:1px solid #6a5a2a;border-radius:4px;overflow:hidden}
+#snare-buff .bl-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6a5a24,#d8c9a0 70%,#fff2c8);box-shadow:0 0 8px rgba(220,200,140,.8)}
+#snare-buff .bl-secs{font-size:9px;color:#d8ccae;letter-spacing:1px;font-variant-numeric:tabular-nums}
 #demo-cap{position:fixed;left:50%;top:20px;transform:translateX(-50%);max-width:min(700px,64vw);padding:8px 16px;background:rgba(8,4,10,.78);border:1px solid #4a1a22;border-radius:8px;color:#f2e4d2;font-size:16px;letter-spacing:.4px;line-height:1.3;text-align:center;z-index:30;opacity:0;transition:opacity .22s;pointer-events:none;text-shadow:0 1px 4px #000}
 #demo-cap.on{opacity:1}
 .demo-mark{position:fixed;transform:translate(-50%,-100%);z-index:29;pointer-events:none}
 .demo-mark span{display:block;padding:3px 9px;background:rgba(28,2,6,.82);border:1px solid #ff3a4c;border-radius:5px;color:#ffd3d7;font-size:11px;letter-spacing:2px;white-space:nowrap;box-shadow:0 0 14px rgba(255,40,60,.7);animation:markBob 1.2s ease-in-out infinite}
+.demo-mark.crypt span{background:rgba(18,14,8,.84);border-color:#d8c9a0;color:#f4e9c8;box-shadow:0 0 14px rgba(216,201,160,.5)}
 @keyframes markBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .hl-pulse{outline:2px solid #ff5a6e;outline-offset:5px;border-radius:6px;box-shadow:0 0 20px rgba(255,60,80,.95)}
 #dmg-layer{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
@@ -266,6 +274,7 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
 <div id="gold-flash"></div>
 <div id="blood-flash"></div>
 <div id="blood-buff"><span class="bl-label">BLOODLUST</span><div class="bl-bar"><i id="blood-fill"></i></div><span class="bl-secs" id="blood-secs">10.0s</span></div>
+<div id="snare-buff"><span class="bl-label">BOUND</span><div class="bl-bar"><i id="snare-fill"></i></div><span class="bl-secs" id="snare-secs">2.8s</span></div>
 <div id="dmg-layer"></div>
 <div id="bar-layer"></div>
 <div id="toast-layer"></div>
@@ -340,6 +349,9 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
       <option value="acolyte">Acolyte</option>
       <option value="stalker">Stalker</option>
       <option value="necromancer">Necromancer</option>
+      <option value="mummy">Mummy</option>
+      <option value="werewolf">Werewolf</option>
+      <option value="banshee">Banshee</option>
       <option value="boss">Ember King</option>
     </select>
     <select id="pose-anim">
@@ -417,6 +429,10 @@ const ENEMY_CFG={
   acolyte:{name:'Acolyte', color:0x5a3f7a, hp:34, dmg:9, speed:3.05, r:0.5, scale:1.0, xp:38, gold:[3,6], weapon:'staff', ai:'ranged', deco:'orb'},
   stalker:{name:'Stalker', color:0x7a2f38, hp:42, dmg:13, speed:5.3, r:0.5, scale:0.96, xp:42, gold:[3,7], weapon:'claw', ai:'charger', deco:'spikes'},
   necromancer:{name:'Necromancer', color:0x2f4a4a, hp:76, dmg:10, speed:2.55, r:0.62, scale:1.12, xp:58, gold:[5,9], weapon:'staff', ai:'summoner', deco:'soul'},
+  /* ---- the crypt set: mummy / werewolf / banshee ---- */
+  mummy:{name:'Mummy', color:0xc4ae7c, accent:0x9a8a62, hp:132, dmg:19, speed:2.3, r:0.66, scale:1.2, xp:64, gold:[6,11], weapon:'none', ai:'mummy', deco:'wraps', eye:0xffb347, kbResist:0.25, deathCol:0xd8c9a0, mapCol:'#d8c48a'},
+  werewolf:{name:'Werewolf', color:0x5a4a38, accent:0x2e2418, hp:98, dmg:17, speed:6.2, r:0.58, scale:1.24, xp:76, gold:[5,10], weapon:'claw', ai:'werewolf', deco:'wolf', eye:0xffc94a, kbResist:0.7, deathCol:0x8a7050, mapCol:'#c77a3a'},
+  banshee:{name:'Banshee', color:0x6a94a4, accent:0xbfe0e8, hp:74, dmg:13, speed:4.2, r:0.5, scale:1.08, xp:68, gold:[4,9], weapon:'none', ai:'banshee', deco:'ghost', eye:0x9fe8ff, hover:0.42, deathCol:0x9fe8ff, mapCol:'#8fe8ff'},
   boss:{name:'THE EMBER KING', color:0xc2481f, hp:640, dmg:32, speed:2.45, r:1.5, scale:2.55, xp:420, gold:[70,110], weapon:'sword', boss:true}
 };
 function xpFor(level){ return 50+(level-1)*48; }
@@ -466,7 +482,11 @@ const AudioSys={
   summon(o){ const p=o&&o.pos; [220,165,110].forEach((f,i)=>this.tone({freq:f,type:'sawtooth',dur:0.32,gain:0.12,delay:i*0.09,pos:p})); this.noise({dur:0.55,freq:320,slide:80,gain:0.11,pos:p}); },
   mend(o){ const p=o&&o.pos; [440,554,660].forEach((f,i)=>this.tone({freq:f,type:'sine',dur:0.22,gain:0.1,delay:i*0.07,pos:p})); },
   frenzy(o){ const p=o&&o.pos; this.tone({freq:54,slide:26,type:'sawtooth',dur:1.6,gain:0.55,pos:p}); this.noise({dur:1.2,freq:190,slide:55,gain:0.32,pos:p}); [110,165,220].forEach((f,i)=>this.tone({freq:f,slide:f*1.55,type:'square',dur:0.5,gain:0.12,delay:i*0.12,pos:p})); },
-  burn(o){ const p=o&&o.pos; this.noise({dur:1.1,freq:760,slide:230,gain:0.22,type:'lowpass',pos:p}); this.tone({freq:92,slide:48,type:'sine',dur:0.9,gain:0.2,pos:p}); }
+  burn(o){ const p=o&&o.pos; this.noise({dur:1.1,freq:760,slide:230,gain:0.22,type:'lowpass',pos:p}); this.tone({freq:92,slide:48,type:'sine',dur:0.9,gain:0.2,pos:p}); },
+  /* crypt set voices */
+  howl(o){ const p=o&&o.pos; this.tone({freq:196,slide:392,type:'triangle',dur:0.75,gain:0.26,pos:p}); this.tone({freq:294,slide:588,type:'sine',dur:0.8,gain:0.14,delay:0.05,pos:p}); this.noise({dur:0.7,freq:620,slide:1300,gain:0.09,q:2.4,pos:p}); },
+  mummy(o){ const p=o&&o.pos; this.noise({dur:0.55,freq:240,slide:90,gain:0.2,type:'lowpass',pos:p}); this.tone({freq:74,slide:48,type:'sawtooth',dur:0.5,gain:0.2,pos:p}); },
+  wail(o){ const p=o&&o.pos; this.tone({freq:880,slide:520,type:'sine',dur:0.7,gain:0.2,pos:p}); this.tone({freq:660,slide:330,type:'triangle',dur:0.8,gain:0.14,delay:0.08,pos:p}); this.noise({dur:0.6,freq:1800,slide:700,gain:0.08,q:3,pos:p}); }
 };
 
 /* ---------- ambient — the tomb's living soundtrack ----------
@@ -865,7 +885,8 @@ const G={
   deathT:0, shake:0, hurtFlash:0, goldFlash:0, bloodFlash:0,
   mouseDown:false, skillPressed:false,
   ai:true, autoReviveTimer:null, god:false, frozen:false, aimLock:null, enemyHold:false, xpLock:false, lootLock:false, noBlood:false,
-  boons:{hp:0,atk:0,cdr:0}, shopTimer:null
+  boons:{hp:0,atk:0,cdr:0}, shopTimer:null,
+  camY:null, camZ:null, demoBars:false
 };
 let selectedClass='crusader';
 
@@ -881,6 +902,7 @@ function makePlayer(classKey){
     level:1, xp:0, xpNext:xpFor(1), gold:0,
     potions:3, manaPotions:2, bloodT:0, bloodAura:null, bloodLight:null,
     attackCd:0, skillCd:0, dashCd:0, iFrames:0, dashTime:0, cdr:0,
+    snareT:0, snareFactor:1, snareFx:null,
     swingT:1, swingDur:cfg.swingDur||0.4, walkPhase:0, facing:0, pendingStrike:null,
     aim:new THREE.Vector3(0,0,10), moving:false, dead:false, isMage:cfg.weapon==='staff'
   };
@@ -926,12 +948,81 @@ function addEnemyDeco(b,cfg){
     sg.scale.set(1.5,1.5,1); soul.add(sg);
     const light=new THREE.PointLight(0x4dffa8,0.8,5,2); soul.add(light);
     b.soulOrb=soul; b.soulLight=light;
+} else if(cfg.deco==='wraps'){
+    /* Mummy — bandage bands, hanging strips, amber eyes under a linen brow */
+    const linen=new THREE.MeshStandardMaterial({color:0xd8c9a0,roughness:0.94,metalness:0});
+    const linenDark=new THREE.MeshStandardMaterial({color:0xb8a678,roughness:0.96,metalness:0});
+    for(const y of [0.72,0.88,1.04,1.18]){
+      const band=new THREE.Mesh(new THREE.TorusGeometry(0.335,0.032,5,14),linen);
+      band.rotation.x=Math.PI/2; band.position.y=y; b.group.add(band);
+    }
+    const brow=new THREE.Mesh(new THREE.TorusGeometry(0.255,0.035,5,12),linenDark);
+    brow.rotation.x=Math.PI/2; brow.position.y=1.72; b.group.add(brow);
+    const jaw=new THREE.Mesh(new THREE.TorusGeometry(0.245,0.03,5,12),linen);
+    jaw.rotation.x=Math.PI/2; jaw.position.set(0,1.5,0.02); b.group.add(jaw);
+    b.wraps=[];
+    for(let i=0;i<4;i++){
+      const strip=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.52,0.022),i%2?linenDark:linen);
+      const a=i/4*TAU;
+      strip.position.set(Math.cos(a)*0.33,0.58,Math.sin(a)*0.3);
+      strip.rotation.z=rand(-0.16,0.16);
+      b.group.add(strip); b.wraps.push(strip);
+    }
+    b.chest.material=linenDark; b.chest.material.metalness=0; b.chest.material.emissiveIntensity=0;
+    const eyeGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb347,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.3}));
+    eyeGlow.scale.set(0.55,0.32,1); eyeGlow.position.set(0,1.64,0.31); b.group.add(eyeGlow);
+    b.eyeGlow=eyeGlow;
+} else if(cfg.deco==='wolf'){
+    /* Werewolf — snout, ears, mane, tail and claws */
+    const fur=new THREE.MeshStandardMaterial({color:0x4a3c2c,roughness:0.92,metalness:0});
+    const furDark=new THREE.MeshStandardMaterial({color:0x2a2018,roughness:0.95,metalness:0});
+    const snout=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.16,0.3),fur);
+    snout.position.set(0,1.53,0.29); b.group.add(snout);
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(0.055,7,6),new THREE.MeshStandardMaterial({color:0x120d0a,roughness:0.4}));
+    nose.position.set(0,1.55,0.45); b.group.add(nose);
+    for(const sx of [-1,1]){
+      const ear=new THREE.Mesh(new THREE.ConeGeometry(0.095,0.26,5),furDark);
+      ear.position.set(sx*0.14,1.86,0.02); ear.rotation.z=-sx*0.24; b.group.add(ear);
+      const tuft=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.24,5),furDark);
+      tuft.position.set(sx*0.4,1.34,-0.06); tuft.rotation.z=sx*0.9; b.group.add(tuft);
+    }
+    const mane=new THREE.Mesh(new THREE.ConeGeometry(0.42,0.46,9,1,true),furDark);
+    mane.position.y=1.36; b.group.add(mane);
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.62,6),fur);
+    tail.position.set(0,0.96,-0.36); tail.rotation.x=-1.15; b.group.add(tail); b.tail=tail;
+    for(let i=-1;i<=1;i++){
+      const claw=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.17,4),new THREE.MeshStandardMaterial({color:0xe8dfc8,roughness:0.5,metalness:0.1}));
+      claw.position.set(i*0.055,-0.66,0.09); claw.rotation.x=0.5; b.arm.add(claw);
+    }
+    const eyeGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc94a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.34}));
+    eyeGlow.scale.set(0.7,0.4,1); eyeGlow.position.set(0,1.63,0.33); b.group.add(eyeGlow);
+    b.eyeGlow=eyeGlow;
+} else if(cfg.deco==='ghost'){
+    /* Banshee — a hovering shroud, no legs, pale light and trailing hair */
+    b.legL.visible=false; b.legR.visible=false;
+    b.torso.material.transparent=true; b.torso.material.opacity=0.86;
+    b.head.material.color.set(0xcfe2e8); b.head.material.roughness=0.9;
+    const shroudMat=new THREE.MeshStandardMaterial({color:0x6a94a4,roughness:0.85,transparent:true,opacity:0.5,emissive:0x143c46,emissiveIntensity:0.35,side:THREE.DoubleSide});
+    b.chest.material=shroudMat;
+    const robe=new THREE.Mesh(new THREE.ConeGeometry(0.52,1.55,10,1,true),shroudMat);
+    robe.position.y=0.64; b.group.add(robe); b.robe=robe;
+    const veil=new THREE.Mesh(new THREE.ConeGeometry(0.36,0.46,8,1,true),shroudMat);
+    veil.position.y=1.42; b.group.add(veil);
+    for(let i=0;i<5;i++){
+      const a=(i/5-0.5)*2.1;
+      const hair=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.62,0.03),new THREE.MeshStandardMaterial({color:0xdfeef4,roughness:0.9,emissive:0x2a6a78,emissiveIntensity:0.35,transparent:true,opacity:0.8}));
+      hair.position.set(Math.sin(a)*0.22,1.32,-0.12-Math.cos(a)*0.1);
+      hair.rotation.z=-a*0.5; b.group.add(hair);
+    }
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x8fe8ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.24}));
+    glow.scale.set(1.2,1.2,1); glow.position.y=1.25; b.group.add(glow); b.ghostGlow=glow;
+    const light=new THREE.PointLight(0x7fd8ff,0.4,3.8,2); light.position.y=1.3; b.group.add(light); b.ghostLight=light;
 }
 }
 function makeEnemy(type,x,z,elite){
   const cfg=ENEMY_CFG[type];
   const scale=cfg.scale*(elite?1.45:1);
-  const b=makeHumanoid({color:elite?0x5b2a6e:cfg.color,accent:elite?0xd4a24c:0x33241c,weapon:cfg.weapon,eye:elite?0xe060ff:0xff4433,scale:scale,emissive:elite?0x3a1a4a:0x000000,emissiveIntensity:elite?0.7:0.5});
+  const b=makeHumanoid({color:elite?0x5b2a6e:cfg.color,accent:elite?0xd4a24c:(cfg.accent||0x33241c),weapon:cfg.weapon,eye:elite?0xe060ff:(cfg.eye||0xff4433),scale:scale,emissive:elite?0x3a1a4a:0x000000,emissiveIntensity:elite?0.7:0.5});
   if(cfg.boss){ // crown
     const crown=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.25,0.34,6),new THREE.MeshStandardMaterial({color:0xd4a24c,metalness:0.9,roughness:0.3,emissive:0x8a5a10,emissiveIntensity:0.6}));
     crown.position.set(0,1.95,0);
@@ -958,6 +1049,8 @@ function makeEnemy(type,x,z,elite){
     walkPhase:rand(0,6), state:'chase', slamTimer:rand(5,7.5), kx:0, kz:0,
     castCd:rand(1.4,2.6), castT:0, lungeCd:rand(1.2,2.4), lungeT:0, lungeHit:false, lungeDir:null,
     summonT:rand(3.5,5.5), mendT:rand(4,6),
+    grabCd:rand(1.6,2.8), grabT:0, howlCd:rand(3.2,5.2), howlT:0, pounceCd:rand(2.2,3.6), pounceT:0, pounceHit:false, pounceDir:null,
+    wailCd:rand(1.8,3.2), wailT:0, rageT:0, hoverY:cfg.hover||0,
     phase:1, frenzy:0, summonTimer:0, burnTimer:0, slamR:4.35, emberT:0,
     bar:document.createElement('div'), lastHit:0, showBar:false
   };
@@ -997,17 +1090,22 @@ function spawnWave(){
     const min=w>=10?4:3;
     for(let i=0;i<min;i++) spawnEnemyAt(w>=10?(i%2?'imp':'ghoul'):(i%2?'skeleton':'ghoul'),pickSpawnPos(),false);
     if(w>=8) spawnEnemyAt('acolyte',pickSpawnPos(),false);   // ranged escort guards the king
+    if(w>=15) spawnEnemyAt('werewolf',pickSpawnPos(),false); // the pack answers the king
+    if(w>=20) spawnEnemyAt('banshee',pickSpawnPos(),false);
     toast('The Ember King awakens…');
   } else {
     AudioSys.wave();
     const comp=waveComp(w);
     comp.forEach(kind=>spawnEnemyAt(kind,pickSpawnPos(),false));
     if(w===3) toast('ACOLYTE — shadow bolts from range. Close the gap.');
+    if(w===3) toast('MUMMY — its grip binds you. Break away.');
     if(w===4) toast('STALKER — it lunges. Sidestep the charge.');
+    if(w===4) toast('WEREWOLF — howls, then pounces. Keep moving.');
     if(w===6) toast('NECROMANCER — raises the dead. Kill it first.');
+    if(w===6) toast('BANSHEE — wails a fan of spectral bolts.');
     if(w===3||w===7||w===9||w===13||w===17||w===21){ // elite wave
       const elitePos=pickSpawnPos();
-      const eliteType=w>=9?'brute':(w>=7?'ghoul':'skeleton');
+      const eliteType=w>=13?'werewolf':(w>=11?'mummy':(w>=9?'brute':(w>=7?'ghoul':'skeleton')));
       spawnEnemyAt(eliteType,elitePos,true);
       toast('An elite prowls the tomb…');
     }
@@ -1023,8 +1121,11 @@ function waveComp(w){
   // swap a few melee slots for pressure units — waves never bloat
   const swap=(type,n,pool)=>{ let k=0; for(let i=0;i<comp.length&&k<n;i++){ if(pool.includes(comp[i])){ comp[i]=type; k++; } } };
   if(w>=3) swap('acolyte',Math.min(2,1+Math.floor((w-3)/4)),['skeleton']);
+  if(w>=3) swap('mummy',Math.min(2,1+Math.floor((w-3)/3)),['skeleton','ghoul']);
   if(w>=4) swap('stalker',Math.min(2,1+Math.floor((w-4)/4)),['imp','ghoul']);
+  if(w>=4) swap('werewolf',Math.min(3,1+Math.floor((w-4)/3)),['imp','ghoul','skeleton']);
   if(w>=6) swap('necromancer',1,['brute','ghoul']);
+  if(w>=6) swap('banshee',Math.min(2,1+Math.floor((w-6)/4)),['skeleton','acolyte']);
   return comp;
 }
 function spawnEnemyAt(type,pos,elite){
@@ -1135,15 +1236,15 @@ function dropLoot(e, mult){
 }
 function spawnProjectile(x,z,tx,tz,dmg,type,owner){
   const enemy=owner==='enemy';
-  const rad=type==='fireball'?0.34:(type==='shadow'?0.3:0.26);
-  const col=type==='fireball'?0xffa03c:(type==='shadow'?0x9a4ae0:0x8fd3ff);
-  const gcol=type==='fireball'?0xff7a2a:(type==='shadow'?0xb46aff:0x66baff);
+  const rad=type==='fireball'?0.34:(type==='shadow'?0.3:(type==='wail'?0.24:0.26));
+  const col=type==='fireball'?0xffa03c:(type==='shadow'?0x9a4ae0:(type==='wail'?0x9fe8ff:0x8fd3ff));
+  const gcol=type==='fireball'?0xff7a2a:(type==='shadow'?0xb46aff:(type==='wail'?0x66d8ff:0x66baff));
   const mesh=new THREE.Mesh(new THREE.SphereGeometry(rad,10,8),new THREE.MeshBasicMaterial({color:col}));
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,color:gcol,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.95}));
-  const gs=type==='fireball'?2.3:(type==='shadow'?1.9:1.5);
+  const gs=type==='fireball'?2.3:(type==='shadow'?1.9:(type==='wail'?1.8:1.5));
   glow.scale.set(gs,gs,1); mesh.add(glow);
   const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz)||1;
-  const speed=type==='fireball'?12.5:(type==='shadow'?7.6:11);
+  const speed=type==='fireball'?12.5:(type==='shadow'?7.6:(type==='wail'?8.6:11));
   mesh.position.set(x,1.15,z);
   scene.add(mesh);
   G.projectiles.push({mesh,x,z,vx:dx/d*speed,vz:dz/d*speed,dmg,type,owner:enemy?'enemy':'player',life:enemy?2.6:1.5,trailT:0});
@@ -1186,7 +1287,7 @@ function killEnemy(e){
   bumpStreak();
   const mult=streakMult();
   if(e.bar&&e.bar.parentNode) e.bar.style.opacity='0';
-  spawnParticles(new THREE.Vector3(e.x,1.1,e.z),e.boss?0xff5a2a:0x8a5ad0,e.boss?44:e.elite?22:12,{speed:e.boss?6:4.2,life:0.85,size:e.boss?1.6:1.15,grav:2.4,upBias:1.25});
+  spawnParticles(new THREE.Vector3(e.x,1.1,e.z),e.boss?0xff5a2a:(e.cfg.deathCol||(e.elite?0xb44ad0:0x8a5ad0)),e.boss?44:e.elite?22:12,{speed:e.boss?6:4.2,life:0.85,size:e.boss?1.6:1.15,grav:2.4,upBias:1.25});
   AudioSys.death({pos:{x:e.x,y:1.1,z:e.z}});
   dropLoot(e,mult);
   addXP(Math.round(e.xp*mult));
@@ -1213,6 +1314,24 @@ function healPlayer(amount){
   if(healed<=0) return;
   p.hp+=healed;
   floatText(p.group.position,'+'+healed,'heal');
+}
+/* mummy bandages: slow the champion and wrap him in visible strips */
+function applySnare(p,dur,factor){
+  if(!p||p.dead) return;
+  p.snareT=Math.max(p.snareT,dur||2.8);
+  p.snareFactor=Math.min(p.snareFactor,factor||0.5);
+  if(!p.snareFx){
+    const g=new THREE.Group();
+    const linen=new THREE.MeshStandardMaterial({color:0x8a7a52,roughness:0.95,emissive:0x241e0c,emissiveIntensity:0.25,transparent:true,opacity:0.7});
+    for(let i=0;i<3;i++){
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.028,5,16),linen);
+      ring.rotation.x=Math.PI/2; ring.position.y=0.55+i*0.34; g.add(ring);
+    }
+    p.snareFx=g; p.group.add(g);
+  }
+  floatText(p.group.position,'BOUND','hurt');
+  spawnParticles(p.group.position.clone().setY(1.0),0xd8c9a0,12,{speed:2.2,life:0.5,size:0.9,grav:1.2});
+  AudioSys.mummy({pos:{x:p.group.position.x,y:1.0,z:p.group.position.z}});
 }
 function addXP(v){
   const p=G.player;
@@ -1586,6 +1705,12 @@ function updatePlaying(dt){
   const mz=(keys['KeyS']?1:0)-(keys['KeyW']?1:0);
   const mlen=Math.hypot(mx,mz);
   let speed=p.speed;
+  if(p.snareT>0){ p.snareT=Math.max(0,p.snareT-dt); if(p.snareT<=0) p.snareFactor=1; }
+  if(p.snareT>0) speed*=p.snareFactor;
+  if(p.snareFx){
+    p.snareFx.visible=p.snareT>0;
+    if(p.snareFx.visible){ p.snareFx.rotation.y+=dt*2.4; p.snareFx.children.forEach((m,i)=>{ m.rotation.z=Math.sin(G.time*3+i)*0.18; }); }
+  }
   if(p.dashTime>0){ speed=17; p.dashTime-=dt; }
   if(mlen>0){
     const nx=mx/mlen,nz=mz/mlen;
@@ -1785,7 +1910,8 @@ function updateSpecialEnemy(e,dt,dx,dz,d){
   const walk=(mx,mz,spd)=>{
     const m=Math.hypot(mx,mz);
     if(m>0.001){
-      e.x+=mx/m*spd*dt; e.z+=mz/m*spd*dt;
+      const boost=e.rageT>0?1.3:1;
+      e.x+=mx/m*spd*boost*dt; e.z+=mz/m*spd*boost*dt;
       e.parts.legL.rotation.x=Math.sin(e.walkPhase)*0.55;
       e.parts.legR.rotation.x=-Math.sin(e.walkPhase)*0.55;
       e.group.position.y=Math.abs(Math.sin(e.walkPhase))*0.09;
@@ -1911,6 +2037,136 @@ function updateSpecialEnemy(e,dt,dx,dz,d){
       }
       if(healed){ AudioSys.mend({pos:{x:e.x,y:1.1,z:e.z}}); spawnRing(e.x,e.z,0x54ffb0,7); }
     }
+
+  } else if(kind==='mummy'){
+    /* Mummy — a slow, relentless march; a telegraphed grab binds you in bandages */
+    e.grabCd=Math.max(0,e.grabCd-dt);
+    if(e.state==='grabWind'){
+      e.grabT-=dt;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.5,dt*9);
+      if(e.parts.eyeGlow) e.parts.eyeGlow.material.opacity=0.55+0.45*Math.sin(G.time*20);
+      walk(0,0,e.speed);
+      if(e.grabT<=0){
+        e.state='chase'; e.grabCd=rand(3.0,4.2);
+        e.parts.arm.rotation.x=-1.05;
+        AudioSys.mummy({pos:{x:e.x,y:1.2,z:e.z}});
+        spawnParticles(new THREE.Vector3(e.x,1.1,e.z),0xd8c9a0,16,{speed:3.0,life:0.6,size:1.1,grav:1.6});
+        spawnRing(e.x,e.z,0xd8c9a0,2.2);
+        if(!p.dead&&d<e.r+1.55){
+          damagePlayer(e.dmg);
+          applySnare(p,2.8,0.5);
+          shake(0.22);
+        }
+      }
+    } else {
+      if(d>e.r+1.0) walk(dx/dd,dz/dd,e.speed);
+      else walk(0,0,e.speed);
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.3+Math.sin(G.time*1.6+e.walkPhase)*0.08,dt*5);
+      if(e.grabCd<=0&&d<e.r+1.9&&!p.dead){ e.state='grabWind'; e.grabT=0.72; AudioSys.mummy({pos:{x:e.x,y:1.2,z:e.z}}); }
+    }
+    if(e.parts.wraps) for(let i=0;i<e.parts.wraps.length;i++){ e.parts.wraps[i].rotation.x=Math.sin(G.time*2.2+i)*0.28; }
+    if(e.parts.eyeGlow&&e.state!=='grabWind') e.parts.eyeGlow.material.opacity=0.42;
+    if(Math.random()<dt*2.2) spawnParticles(new THREE.Vector3(e.x,0.25,e.z),0xb8a678,1,{speed:0.7,life:0.5,size:0.7,grav:0.4,upBias:0.5});
+
+  } else if(kind==='werewolf'){
+    /* Werewolf — circles, howls the pack into a rage, then pounces */
+    e.howlCd=Math.max(0,e.howlCd-dt); e.pounceCd=Math.max(0,e.pounceCd-dt);
+    if(e.state==='howl'){
+      e.howlT-=dt;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-1.5,dt*8);
+      e.parts.head.rotation.x=lerp(e.parts.head.rotation.x,-0.55,dt*8);
+      walk(0,0,e.speed);
+      e.group.position.y=Math.abs(Math.sin(G.time*9))*0.05;
+      if(e.howlT<=0){
+        e.state='chase'; e.howlCd=rand(7,10); e.parts.head.rotation.x=0;
+        AudioSys.howl({pos:{x:e.x,y:1.5,z:e.z}});
+        spawnRing(e.x,e.z,0xffc94a,6.5);
+        spawnParticles(new THREE.Vector3(e.x,1.6,e.z),0xffc94a,14,{speed:2.4,life:0.6,size:1.0,grav:-0.6});
+        floatText(e.group.position,'HOWL','crit');
+        for(const o of G.enemies){
+          if(o.dying>0) continue;
+          if(dist2d(e.x,e.z,o.x,o.z)<=9.5){ o.rageT=Math.max(o.rageT,6); if(o!==e) floatText(o.group.position,'RAGE','crit'); }
+        }
+      }
+    } else if(e.state==='pounceWind'){
+      e.pounceT-=dt;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-1.3,dt*12);
+      e.group.position.y=lerp(e.group.position.y,0.12,dt*10);
+      walk(0,0,e.speed);
+      if(e.parts.eyeGlow) e.parts.eyeGlow.material.opacity=0.7+0.3*Math.sin(G.time*26);
+      if(e.pounceT<=0){
+        e.state='pounce'; e.pounceT=0.42; e.pounceHit=false;
+        e.pounceDir={x:dx/dd,z:dz/dd};
+        AudioSys.lunge({pos:{x:e.x,y:0.9,z:e.z}});
+        spawnParticles(new THREE.Vector3(e.x,0.5,e.z),0xffc94a,10,{speed:2.8,life:0.4,size:1.0,grav:2});
+      }
+    } else if(e.state==='pounce'){
+      e.pounceT-=dt;
+      const pd=e.pounceDir||{x:dx/dd,z:dz/dd};
+      const k=clamp(1-e.pounceT/0.42,0,1);
+      e.x+=pd.x*17*dt; e.z+=pd.z*17*dt;
+      e.group.position.y=Math.sin(k*Math.PI)*1.15;
+      e.parts.legL.rotation.x=0.8; e.parts.legR.rotation.x=-0.8;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,1.6,dt*16);
+      if(!e.pounceHit&&!p.dead&&dist2d(e.x,e.z,px,pz)<e.r+1.1){
+        e.pounceHit=true;
+        damagePlayer(Math.round(e.dmg*1.25)); shake(0.3);
+        spawnParticles(new THREE.Vector3(px,1.0,pz),0xffc94a,14,{speed:3.6,life:0.5,size:1.1,grav:3});
+      }
+      if(e.pounceT<=0){ e.state='recover'; e.pounceT=0.5; e.group.position.y=0; e.pounceCd=rand(3.4,4.8); }
+    } else if(e.state==='recover'){
+      e.pounceT-=dt; walk(0,0,e.speed);
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.3,dt*7);
+      if(e.pounceT<=0) e.state='chase';
+    } else {
+      const mx=dx/dd, mz=dz/dd;
+      if(d>2.0) walk(mx,mz,e.speed);
+      else if(d<1.25) walk(-mx,-mz,e.speed*0.6);
+      else walk(dz/dd,-dx/dd,e.speed*0.75);
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.35+Math.sin(G.time*7)*0.1,dt*6);
+      if(e.parts.tail) e.parts.tail.rotation.z=Math.sin(G.time*4+e.walkPhase)*0.22;
+      if(e.howlCd<=0&&d<10&&!p.dead&&G.enemies.length>1){ e.state='howl'; e.howlT=0.85; AudioSys.howl({pos:{x:e.x,y:1.5,z:e.z}}); }
+      else if(e.pounceCd<=0&&d>2.2&&d<8.5&&!p.dead){ e.state='pounceWind'; e.pounceT=0.4; }
+      else if(e.attackCd<=0&&d<e.r+1.15&&!p.dead){
+        e.attackCd=rand(1.0,1.4);
+        damagePlayer(Math.round(e.dmg*0.85));
+        spawnParticles(new THREE.Vector3(px,1.0,pz),0xffc94a,9,{speed:3,life:0.4,size:1.0,grav:3});
+      }
+    }
+    if(e.parts.eyeGlow&&e.state!=='pounceWind'&&e.state!=='pounce') e.parts.eyeGlow.material.opacity=0.5;
+
+  } else if(kind==='banshee'){
+    /* Banshee — hovers beyond reach and wails spectral bolts in a fan */
+    e.wailCd=Math.max(0,e.wailCd-dt);
+    const hover=e.hoverY+Math.sin(G.time*1.8+e.walkPhase)*0.1;
+    if(e.state==='wailWind'){
+      e.wailT-=dt;
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.3,dt*10);
+      if(e.parts.ghostGlow){ const gs=1.75+Math.sin(G.time*22)*0.35; e.parts.ghostGlow.scale.set(gs,gs,1); e.parts.ghostGlow.material.opacity=0.55; }
+      if(e.parts.ghostLight) e.parts.ghostLight.intensity=0.95+Math.sin(G.time*24)*0.35;
+      walk(0,0,e.speed);
+      e.group.position.y=hover;
+      if(e.wailT<=0){
+        e.state='chase'; e.wailCd=rand(3.4,4.8);
+        AudioSys.wail({pos:{x:e.x,y:1.35,z:e.z}});
+        spawnRing(e.x,e.z,0x9fe8ff,2.4);
+        const ang=Math.atan2(px-e.x,pz-e.z);
+        for(const off of [-0.26,0,0.26]){
+          spawnProjectile(e.x,e.z,e.x+Math.sin(ang+off)*9,e.z+Math.cos(ang+off)*9,Math.max(1,Math.round(e.dmg*0.8)),'wail','enemy');
+        }
+        spawnParticles(new THREE.Vector3(e.x,1.35,e.z),0x9fe8ff,16,{speed:2.8,life:0.5,size:1.0,grav:0.2});
+      }
+    } else {
+      let mx=0,mz=0;
+      if(d>8.0){ mx=dx/dd; mz=dz/dd; }
+      else if(d<4.8){ mx=-dx/dd; mz=-dz/dd; }
+      else { const s=Math.sin(G.time*0.8+e.walkPhase)>0?1:-1; mx=dz/dd*s*0.8; mz=-dx/dd*s*0.8; }
+      walk(mx,mz,e.speed*0.9);
+      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.5+Math.sin(G.time*1.5)*0.12,dt*5);
+      e.group.position.y=hover;
+      if(e.parts.ghostGlow){ e.parts.ghostGlow.material.opacity=0.3+Math.sin(G.time*3)*0.06; e.parts.ghostGlow.scale.set(1.2,1.2,1); }
+      if(e.wailCd<=0&&d<11&&!p.dead){ e.state='wailWind'; e.wailT=0.55; AudioSys.cast({pos:{x:e.x,y:1.35,z:e.z}}); }
+    }
   }
 }
 function updateEnemies(dt){
@@ -1926,6 +2182,7 @@ function updateEnemies(dt){
     }
     e.flash=Math.max(0,e.flash-dt);
     e.attackCd=Math.max(0,e.attackCd-dt);
+    e.rageT=Math.max(0,(e.rageT||0)-dt);
     if(G.enemyHold){
       // demo control: foes still stalk the champion and stay hittable, but never swing
       const hdx=p.group.position.x-e.x, hdz=p.group.position.z-e.z, hd=Math.hypot(hdx,hdz)||1;
@@ -2037,7 +2294,7 @@ function updateEnemies(dt){
           if(d<e.r+1.25&&!p.dead) damagePlayer(e.dmg);
         }
       } else if(d>e.r+0.95&&!e.lockPos){
-        const sp=e.speed*(e.boss&&e.phase>=2?1.28:1);
+        const sp=e.speed*(e.rageT>0?1.3:1)*(e.boss&&e.phase>=2?1.28:1);
         e.x+=dx/d*sp*dt; e.z+=dz/d*sp*dt;
         e.parts.legL.rotation.x=Math.sin(e.walkPhase)*0.55;
         e.parts.legR.rotation.x=-Math.sin(e.walkPhase)*0.55;
@@ -2068,7 +2325,7 @@ function updateEnemies(dt){
   }
   // cleanup bars for near-death enemies
   for(const e of G.enemies){
-    if(e.lastHit<G.time-3&&e.showBar&&e.dying===0&&!e.boss){ e.showBar=false; e.bar.style.opacity='0'; }
+    if(!G.demoBars&&e.lastHit<G.time-3&&e.showBar&&e.dying===0&&!e.boss){ e.showBar=false; e.bar.style.opacity='0'; }
   }
 }
 function spawnSlamRing(x,z,r){
@@ -2226,7 +2483,7 @@ function updateProjectiles(dt){
     }
     if(boom){
       if(pr.owner==='enemy'){
-        spawnParticles(new THREE.Vector3(pr.x,1.15,pr.z),0xb46aff,10,{speed:3,life:0.4,size:1.0,grav:2.4});
+        spawnParticles(new THREE.Vector3(pr.x,1.15,pr.z),pr.type==='wail'?0x9fe8ff:0xb46aff,10,{speed:3,life:0.4,size:1.0,grav:2.4});
         AudioSys.dark({pos:{x:pr.x,y:1.15,z:pr.z}});
       } else if(pr.type==='fireball'){
         AudioSys.boom({pos:{x:pr.x,y:1.1,z:pr.z}});
@@ -2236,7 +2493,7 @@ function updateProjectiles(dt){
         for(const e of G.enemies){
           if(e.dying>0) continue;
           const d=dist2d(pr.x,pr.z,e.x,e.z);
-          if(d<2.25+e.r){ damageEnemy(e,pr.dmg,Math.random()<G.player.crit); e.kx+=(e.x-pr.x)*1.6; e.kz+=(e.z-pr.z)*1.6; }
+          if(d<2.25+e.r){ damageEnemy(e,pr.dmg,Math.random()<G.player.crit); const kb=e.cfg.kbResist===undefined?1:e.cfg.kbResist; e.kx+=(e.x-pr.x)*1.6*kb; e.kz+=(e.z-pr.z)*1.6*kb; }
         }
       } else {
         // small bolt: single target hit
@@ -2312,7 +2569,8 @@ function updateTorches(dt){
 function updateCamera(dt){
   const p=G.player; if(!p) return;
   const target=new THREE.Vector3(p.group.position.x,0,p.group.position.z);
-  const desired=new THREE.Vector3(target.x,15.8,target.z+12.0);
+  const camY=G.camY||15.8, camZ=G.camZ||12.0;
+  const desired=new THREE.Vector3(target.x,camY,target.z+camZ);
   camera.position.lerp(desired,1-Math.exp(-7*dt));
   G.shake=Math.max(0,G.shake-dt*2.6);
   camera.position.x+=(Math.random()-0.5)*G.shake;
@@ -2348,7 +2606,7 @@ function drawMinimap(){
   }
   for(const e of G.enemies){
     if(e.dying>0) continue;
-    mmCtx.fillStyle=e.boss?'#ff5a2a':(e.elite?'#c050e0':'#e03a2a');
+    mmCtx.fillStyle=e.boss?'#ff5a2a':(e.elite?'#c050e0':(e.cfg.mapCol||'#e03a2a'));
     mmCtx.beginPath(); mmCtx.arc(w2(e.x),w2(e.z),e.boss?5:(e.elite?3.6:2.6),0,TAU); mmCtx.fill();
   }
   const p=G.player;
@@ -2390,6 +2648,11 @@ function updateHUD(dt){
     $('blood-fill').style.width=clamp(p.bloodT/BLOOD_MAX*100,0,100)+'%';
     $('blood-secs').textContent=p.bloodT.toFixed(1)+'s';
   } else bb.classList.remove('on');
+  const sb=$('snare-buff');
+  if(sb){
+    if(p.snareT>0){ sb.classList.add('on'); $('snare-fill').style.width=clamp(p.snareT/2.8*100,0,100)+'%'; $('snare-secs').textContent=p.snareT.toFixed(1)+'s'; }
+    else sb.classList.remove('on');
+  }
   $('low-hp').classList.toggle('on',p.hp<p.maxHp*0.3&&!p.dead);
   // enemy bars
   for(const e of G.enemies){
@@ -2502,7 +2765,7 @@ $('btn-abandon').addEventListener('click',()=>{ AudioSys.ui(); quitToTitle(); })
 $('btn-descend').addEventListener('click',()=>{ AudioSys.ui(); closeShop(); });
 
 /* ============================================================
-   POSE TOOL — ?pose=<model>  (crusader/rogue/mage/skeleton/ghoul/imp/brute/acolyte/stalker/necromancer/boss)
+   POSE TOOL — ?pose=<model>  (crusader/rogue/mage/skeleton/ghoul/imp/brute/acolyte/stalker/necromancer/mummy/werewolf/banshee/boss)
    ============================================================ */
 let POSE=null;
 let poseRig=null, poseGround=null;
@@ -2514,14 +2777,14 @@ function poseKey(char,animCache){
   if(m==='inv') return 'skeleton';
   return m;
 }
-function poseModels(){ return ['crusader','rogue','mage','skeleton','ghoul','imp','brute','acolyte','stalker','necromancer','boss']; }
+function poseModels(){ return ['crusader','rogue','mage','skeleton','ghoul','imp','brute','acolyte','stalker','necromancer','mummy','werewolf','banshee','boss']; }
 function buildPoseModel(name){
   if(POSE&&POSE.parts) scene.remove(POSE.parts.group);
   const model=poseKey(name);
   const isPlayer=!!CLASSES[model];
   const cfg=CLASSES[model]||ENEMY_CFG[model];
-  const accent=isPlayer?cfg.accent:(model==='boss'?0xd4a24c:0x33241c);
-  const eye=isPlayer?0xffe9b0:(model==='boss'?0xffe060:0xff4433);
+  const accent=isPlayer?cfg.accent:(model==='boss'?0xd4a24c:(cfg.accent||0x33241c));
+  const eye=isPlayer?0xffe9b0:(model==='boss'?0xffe060:(cfg.eye||0xff4433));
   const b=makeHumanoid({color:cfg.color,accent:accent,weapon:cfg.weapon||'none',eye:eye,scale:cfg.scale||1,emissive:isPlayer?cfg.accent:0x000000,emissiveIntensity:0.12});
   if(model==='boss'){
     const crown=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.25,0.34,6),new THREE.MeshStandardMaterial({color:0xd4a24c,metalness:0.9,roughness:0.3,emissive:0x8a5a10,emissiveIntensity:0.6}));
@@ -3061,15 +3324,15 @@ const Demo={
     if(text){ this.capEl.textContent=text; this.capEl.classList.add('on'); }
     else this.capEl.classList.remove('on');
     return text||null; },
-  mark(id,x,z,text,foe){ this.unmark(id);
+  mark(id,x,z,text,foe,cls){ this.unmark(id);
     const el=document.createElement('div');
-    el.className='demo-mark';
+    el.className='demo-mark'+(cls?' '+cls:'');
     el.innerHTML='<span>'+text+'</span>';
     document.body.appendChild(el);
     this.marks.push({id,el,x,z,foe:foe||null});
     if(!this.raf) this.tickMarks();
     return id; },
-  markFoe(id,foe,text){ if(!foe) return null; return this.mark(id,foe.x,foe.z,text,foe); },
+  markFoe(id,foe,text,cls){ if(!foe) return null; return this.mark(id,foe.x,foe.z,text,foe,cls); },
   unmark(id){ this.marks=this.marks.filter(m=>{ if(m.id===id){ m.el.remove(); return false; } return true; }); return true; },
   tickMarks(){
     for(const m of this.marks){
@@ -3082,6 +3345,7 @@ const Demo={
     this.raf=this.marks.length?requestAnimationFrame(()=>this.tickMarks()):0;
   },
   hl(sel,on){ const el=document.querySelector(sel); if(el) el.classList.toggle('hl-pulse',!!on); return true; },
+  clearMarks(){ this.marks.slice().forEach(m=>this.unmark(m.id)); return true; },
   clear(){
     this.marks.slice().forEach(m=>this.unmark(m.id));
     this.cap(null); this.hl('#blood-buff',false); this.hl('#orb-hp',false);
@@ -3372,6 +3636,152 @@ Object.assign(dbg,{
     at(6100, ()=>d.takeComboReset());
     at(8200, ()=>d.takeComboEnd());
     return 'combo take scheduled';
+  },
+  /* ---- the crypt set: mummy / werewolf / banshee demo beats ---- */
+  snare(sec,f){ if(!G.player) return null; applySnare(G.player,sec===undefined?2.8:sec,f===undefined?0.5:f); return G.player.snareT; },
+  bound(){ return G.player?+G.player.snareT.toFixed(2):null; },
+  grabNow(){
+    const e=G.enemies.find(o=>o.type==='mummy'&&o.dying===0); if(!e) return null;
+    e.state='grabWind'; e.grabT=0.62; e.grabCd=0; e.parts.arm.rotation.x=1.2;
+    AudioSys.mummy({pos:{x:e.x,y:1.2,z:e.z}});
+    return {state:e.state,grabT:e.grabT};
+  },
+  howlNow(){
+    const e=G.enemies.find(o=>o.type==='werewolf'&&o.dying===0); if(!e) return null;
+    e.state='howl'; e.howlT=0.55; e.howlCd=8;
+    return {state:e.state,howlT:e.howlT};
+  },
+  wailNow(){
+    const e=G.enemies.find(o=>o.type==='banshee'&&o.dying===0); if(!e) return null;
+    e.state='wailWind'; e.wailT=0.5; e.wailCd=4;
+    return {state:e.state,wailT:e.wailT};
+  },
+  pounceNow(){
+    const wolves=G.enemies.filter(o=>o.type==='werewolf'&&o.dying===0);
+    if(!wolves.length) return null;
+    // stage the leap at a readable distance in front of the champion
+    const q=G.player.group.position;
+    wolves.forEach((e,i)=>{
+      const off=(i-(wolves.length-1)/2)*3.0;
+      e.x=clamp(q.x+off,-WORLD.half+2,WORLD.half-2);
+      e.z=clamp(q.z-4.6,-WORLD.half+2,WORLD.half-2);
+      e.state='chase'; e.pounceCd=0; e.pounceT=0; e.group.position.set(e.x,0,e.z);
+    });
+    return {n:wolves.length,d:+dist2d(wolves[0].x,wolves[0].z,q.x,q.z).toFixed(2)};
+  },
+  cam(y,z){ G.camY=y===undefined?9.6:y; G.camZ=z===undefined?7.2:z; return {y:G.camY,z:G.camZ}; },
+  camReset(){ G.camY=null; G.camZ=null; return true; },
+  sandbox(){
+    clearTimeout(G.shopTimer); G.shopTimer=null;
+    G.wavePending=false; G.waveActive=false;
+    if(G.state==='shop'){ G.state='playing'; setScreens('none'); }
+    return G.state;
+  },
+  stageLight(on){
+    if(on===false){ if(G.stageLight){ G.stageLight.parent&&G.stageLight.parent.remove(G.stageLight); G.stageLight=null; } return false; }
+    if(!G.stageLight&&G.player){
+      const l=new THREE.PointLight(0xffd9a8,1.9,22,2); l.position.set(0,4.4,2.6);
+      G.player.group.add(l); G.stageLight=l;
+    }
+    return !!G.stageLight;
+  },
+  takeCryptIntro(){
+    const d=dbg; d.sandbox();
+    Demo.clear(); Demo.running=true; Demo.duck();
+    if(G.state!=='playing') document.getElementById('btn-start').click();
+    d.ai(false); d.god(true); d.hold(true); d.xpLock(true); d.lootLock(true); d.noBlood(true); d.stageLight(true);
+    if(G.player&&(G.player.bloodT>0||G.player.bloodAura)) d.clearBlood();
+    d.clearEnemies(); d.clearLoot(); if(G.player&&G.player.snareT>0){ G.player.snareT=0; G.player.snareFactor=1; }
+    G.wave=3; G.kills=0; G.demoBars=true;
+    d.setStreak(0);
+    d.tp(0,3.6); d.hp(Math.round(G.player.maxHp*0.8));
+    d.enemy('mummy',-2.8,1.2); d.enemy('werewolf',2.8,1.2); d.enemy('banshee',0.0,-0.6);
+    for(const e of d.alive()){ e.speed=0; e.showBar=false; e.bar.style.opacity='0'; e.lastHit=G.time; }
+    const im=d.alive().find(o=>o.type==='mummy'), iw=d.alive().find(o=>o.type==='werewolf'), ib=d.alive().find(o=>o.type==='banshee');
+    Demo.markFoe('intro-mummy',im,'MUMMY','crypt'); Demo.markFoe('intro-werewolf',iw,'WEREWOLF','crypt'); Demo.markFoe('intro-banshee',ib,'BANSHEE','crypt');
+    d.aim(0,0);
+    document.getElementById('toast-layer').innerHTML='';
+    const bn=document.getElementById('banner'); if(bn) bn.className='';
+    Demo.cap('The crypt set — mummy, werewolf and banshee');
+    return d.foes();
+  },
+  takeCryptMummy(){
+    const d=dbg; d.sandbox(); Demo.clearMarks();
+    Demo.cap('Mummy — slow, heavy, and its grip binds you');
+    d.clearEnemies(); G.demoBars=true; d.hold(false); d.ai(false); d.god(true); d.tp(0,2.4); d.hp(Math.round(G.player.maxHp*0.8));
+    const e=d.enemy('mummy',-2.2,0.4); d.aim(-2.2,0.4);
+    const m=d.alive().find(o=>o.type==='mummy'); if(m){ m.speed=1.2; m.showBar=true; m.bar.style.opacity='1'; Demo.markFoe('mummy',m,'MUMMY','crypt'); }
+    setTimeout(()=>{ const mm=d.alive().find(o=>o.type==='mummy'); if(mm) d.grabNow(); },1600);
+    document.getElementById('toast-layer').innerHTML='';
+    return e;
+  },
+  takeCryptBound(){
+    const d=dbg; d.sandbox();
+    Demo.cap('BOUND — bandages halve your speed for 2.8s');
+    d.snare(2.8,0.5); Demo.hl('#snare-buff',true);
+    setTimeout(()=>{ const q=G.player.group.position; d.walk(q.x+1.4,q.z+0.9,1400); },300);
+    document.getElementById('toast-layer').innerHTML='';
+    return {bound:d.bound(),snare:d.state()};
+  },
+  takeCryptWerewolf(){
+    const d=dbg; d.sandbox(); Demo.clearMarks();
+    Demo.cap('Werewolf — fast, and it howls the pack into a rage');
+    if(G.player){ G.player.snareT=0; G.player.snareFactor=1; } Demo.hl('#snare-buff',false);
+    d.clearEnemies(); G.demoBars=true; d.hold(false); d.ai(false); d.god(true); d.tp(0,3.0); d.hp(Math.round(G.player.maxHp*0.8));
+    d.enemy('werewolf',-2.8,0.2); d.enemy('werewolf',2.8,0.0); d.enemy('ghoul',-4.2,-1.2); d.enemy('ghoul',4.2,-1.1);
+    for(const e of d.alive()) e.speed=0.9;
+    d.aim(0,0);
+    const w=d.alive().find(o=>o.type==='werewolf'); if(w){ w.showBar=true; w.bar.style.opacity='1'; Demo.markFoe('werewolf',w,'WEREWOLF','crypt'); }
+    setTimeout(()=>d.howlNow(),1200);
+    setTimeout(()=>d.howlNow(),3600);
+    document.getElementById('toast-layer').innerHTML='';
+    return d.foes();
+  },
+  takeCryptPounce(){
+    const d=dbg; d.sandbox(); Demo.clearMarks();
+    Demo.cap('Then it pounces — a long leap you must sidestep');
+    for(const e of G.enemies.slice()){ if(e.type!=='werewolf'){ destroyEnemy(e); G.enemies.splice(G.enemies.indexOf(e),1); } }
+    const w=d.alive().find(o=>o.type==='werewolf'); if(w){ w.showBar=true; w.bar.style.opacity='1'; Demo.markFoe('werewolf',w,'WEREWOLF','crypt'); }
+    setTimeout(()=>d.pounceNow(),1400);
+    setTimeout(()=>d.pounceNow(),4200);
+    document.getElementById('toast-layer').innerHTML='';
+    return d.foes();
+  },
+  takeCryptBanshee(){
+    const d=dbg; d.sandbox(); Demo.clearMarks();
+    Demo.cap('Banshee — hovers out of reach and wails spectral bolts');
+    if(G.player){ G.player.snareT=0; G.player.snareFactor=1; } Demo.hl('#snare-buff',false);
+    d.clearEnemies(); G.demoBars=true; d.hold(false); d.ai(false); d.god(true); d.tp(0,3.2); d.hp(Math.round(G.player.maxHp*0.8));
+    d.enemy('banshee',0.3,-0.8);
+    d.aim(0.3,-0.8);
+    const b=d.alive().find(o=>o.type==='banshee'); if(b){ b.showBar=true; b.bar.style.opacity='1'; Demo.markFoe('banshee',b,'BANSHEE','crypt'); }
+    setTimeout(()=>d.wailNow(),1300);
+    setTimeout(()=>d.wailNow(),3800);
+    document.getElementById('toast-layer').innerHTML='';
+    return d.foes();
+  },
+  takeCryptAll(){
+    const d=dbg; d.sandbox(); Demo.clearMarks();
+    Demo.cap('All three now join the tomb waves — waves 3, 4 and 6');
+    if(G.player){ G.player.snareT=0; G.player.snareFactor=1; } Demo.hl('#snare-buff',false);
+    d.clearEnemies(); G.demoBars=true; d.hold(true); d.ai(false); d.god(true); d.tp(0,3.6); d.hp(Math.round(G.player.maxHp*0.8));
+    d.enemy('mummy',-2.8,1.2); d.enemy('werewolf',2.8,1.2); d.enemy('banshee',0.0,-0.6);
+    for(const e of d.alive()){ e.speed=0; e.showBar=false; e.bar.style.opacity='0'; }
+    const fm=d.alive().find(o=>o.type==='mummy'), fw=d.alive().find(o=>o.type==='werewolf'), fb=d.alive().find(o=>o.type==='banshee');
+    Demo.markFoe('final-mummy',fm,'MUMMY','crypt'); Demo.markFoe('final-werewolf',fw,'WEREWOLF','crypt'); Demo.markFoe('final-banshee',fb,'BANSHEE','crypt');
+    d.aim(0,0);
+    document.getElementById('toast-layer').innerHTML='';
+    Demo.hl('#snare-buff',false);
+    return d.foes();
+  },
+  takeCryptEnd(){
+    const d=dbg; d.sandbox();
+    Demo.cap('Mummy · Werewolf · Banshee — the crypt set');
+    setTimeout(()=>{ d.hold(false); d.xpLock(false); d.lootLock(false); d.noBlood(false); d.stageLight(false); d.freeze(true); G.demoBars=false;
+      Demo.unduck(); Demo.hl('#snare-buff',false);
+      ['ai-indicator','ai-btn'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
+      window.__demoDone=true; document.title='DARKMARCH — demo ready'; },3000);
+    return true;
   }
 });
 window.dbg=dbg;
