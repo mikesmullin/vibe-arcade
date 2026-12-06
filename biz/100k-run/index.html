@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE $100K RUN</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ TITLE ============ -->
+  <section id="screen-title" class="screen">
+    <div class="title-wrap">
+      <pre class="ascii">╔══════════════════════════════════════════╗
+║   T H E   $ 1 0 0 K   R U N              ║
+║   a business roguelite about vehicles    ║
+╚══════════════════════════════════════════╝</pre>
+      <p class="tagline">24 months. $60K. One business.<br>
+      Reach <b>$100K MRR</b> before the runway dies.<br>
+      You are technical. You can automate anything.<br>
+      You are <span class="warn">not</span> good at market research, marketing, or sales.</p>
+      <div class="title-actions">
+        <label class="seed-row">seed <input id="seed-input" type="text" placeholder="random" spellcheck="false"></label>
+        <button id="btn-start" class="btn primary">▶ START RUN</button>
+        <button id="btn-continue" class="btn hidden">↺ CONTINUE SAVE</button>
+        <button id="btn-idiot" class="btn">▦ THE IDIOT INDEX</button>
+        <button id="btn-help" class="btn">? HOW TO PLAY</button>
+      </div>
+      <p class="foot">Educational fiction. Market numbers are plausible estimates for learning, not investment advice.</p>
+    </div>
+  </section>
+
+  <!-- ============ REFERENCE: IDIOT INDEX ============ -->
+  <section id="screen-idiot" class="screen hidden">
+    <h2>THE IDIOT INDEX <span class="dim">— difficulty vs. realistic money</span></h2>
+    <p class="quote">“Some boats are born to swim upstream… what matters is the boat, not the swimmer.” — Warren Buffett’s boat story, as taught by the framework’s source.</p>
+    <div id="idiot-grid" class="idiot-grid"></div>
+    <div class="ref-cols">
+      <div id="idiot-classes"></div>
+      <div id="idiot-note"></div>
+    </div>
+    <button class="btn back" data-back>← BACK</button>
+  </section>
+
+  <!-- ============ REFERENCE: HOW TO PLAY ============ -->
+  <section id="screen-help" class="screen hidden">
+    <h2>HOW TO PLAY</h2>
+    <div id="help-body" class="help-body"></div>
+    <button class="btn back" data-back>← BACK</button>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screen-game" class="screen hidden">
+    <header id="hud">
+      <span class="hud-title">THE $100K RUN</span>
+      <span id="hud-month" class="hud-item"></span>
+      <span id="hud-capital" class="hud-item"></span>
+      <span id="hud-mrr" class="hud-item"></span>
+      <span id="hud-slots" class="hud-item"></span>
+      <span id="hud-phase" class="hud-item phase"></span>
+      <span class="hud-spacer"></span>
+      <button id="btn-bot" class="btn small" title="Watch a bot play the game">🤖 BOT</button>
+      <button id="btn-bot-speed" class="btn small hidden" title="Bot speed">1×</button>
+      <button id="btn-coach" class="btn small" title="Tutorial coach: highlights + suggestions">🎓 COACH</button>
+      <button id="btn-endmonth" class="btn small">END MONTH ⏭</button>
+      <button id="btn-ref-idiot" class="btn small ghost" title="Idiot Index">▦</button>
+      <button id="btn-ref-help" class="btn small ghost" title="Help">?</button>
+      <button id="btn-menu" class="btn small ghost" title="Back to title">☰</button>
+    </header>
+    <main id="layout">
+      <div id="col-actions"></div>
+      <div id="col-board"></div>
+      <aside id="col-side"></aside>
+    </main>
+  </section>
+
+  <!-- ============ ENDING ============ -->
+  <section id="screen-end" class="screen hidden">
+    <div class="title-wrap">
+      <h2 id="end-title"></h2>
+      <pre id="end-body" class="end-body"></pre>
+      <div class="title-actions">
+        <button id="btn-debrief" class="btn primary">SEE THE DEBRIEF →</button>
+        <button id="btn-replay" class="btn">↺ REPLAY THIS SEED</button>
+        <button id="btn-newrun" class="btn">NEW RUN</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DEBRIEF ============ -->
+  <section id="screen-debrief" class="screen hidden">
+    <h2>DEBRIEF <span id="debrief-seed" class="dim"></span></h2>
+    <canvas id="debrief-chart" width="880" height="240"></canvas>
+    <div id="debrief-verdict" class="debrief-verdict"></div>
+    <div class="ref-cols">
+      <div>
+        <h3>Lessons this run exercised</h3>
+        <div id="debrief-lessons"></div>
+      </div>
+      <div>
+        <h3>The vehicles you didn’t pick</h3>
+        <div id="debrief-cards"></div>
+      </div>
+    </div>
+    <div class="title-actions">
+      <button id="btn-debrief-replay" class="btn">↺ REPLAY THIS SEED</button>
+      <button id="btn-debrief-new" class="btn primary">NEW RUN</button>
+      <button class="btn back" data-back>← TITLE</button>
+    </div>
+  </section>
+
+</div>
+
+<aside id="coach" class="panel hidden">
+  <h3>🎓 COACH <button id="coach-close" class="btn small ghost">✕</button></h3>
+  <div id="coach-body"></div>
+</aside>
+
+<div id="modal-root" class="hidden"></div>
+<div id="toast-root"></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
