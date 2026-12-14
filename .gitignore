@@ -1,3 +1,15 @@
+node_modules/
+server.lock
+tmp/
+artman/.venv/
+artman/out/*/raw/
+artman/scratch/
+artman/__pycache__/
+.obsidian/
+*.canvas
+demo-*.mp4
+calib*.mp4
+.frames/
 .harness/conversations.db*
 .harness/media/
 .harness/worktrees/
