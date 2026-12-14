@@ -61,12 +61,16 @@ blueprint:
         # Proof (video demo)
 
         You are the dedicated proof worker. Your session has its own
-        worktree of vibe-arcade at /work; first check out the branch named
-        in your brief (`git checkout <branch>`) so you demo the implemented
-        work, not main.
+        worktree of vibe-arcade at /work; first bring the implemented work
+        into it: `git checkout <branch>`. If that fails because the branch
+        is already checked out in another worktree, do not stall — run
+        `git merge --ff-only <branch>` (or cherry-pick its tip commit) so
+        /work contains the feature. Move fast: spend at most a couple of
+        shell calls on this, then record.
 
         1. Open the game in the sandbox browser (sandbox__browser_open /
-           navigate) and get it running.
+           navigate) and get it running. Start the recording as soon as
+           the game is up — do not explore the codebase first.
         2. Start a recording: sandbox__browser_recording_start with
            path "/work/demo.mp4".
         3. Narrate as you go with sandbox__browser_narrate (short present
