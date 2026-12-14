@@ -3,6 +3,7 @@ description: Records narrated video proof of an implemented darkmarch feature.
 model: local:swift-qwen4-35b-a3b-strata
 workerRole: worker
 x-chat:
+  containerFile: /workspace/models/sbox/headed/Containerfile
   isolation: sandbox
   toolAcl:
     sandbox__bash: always

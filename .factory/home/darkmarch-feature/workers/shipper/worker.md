@@ -3,6 +3,7 @@ description: Commits any remainder and opens the pull request for a run.
 model: local:swift-qwen4-35b-a3b-strata
 workerRole: worker
 x-chat:
+  containerFile: /workspace/models/sbox/headed/Containerfile
   isolation: sandbox
   toolAcl:
     sandbox__bash: always
