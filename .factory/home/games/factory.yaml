@@ -1,0 +1,13 @@
+schemaVersion: v1alpha2
+name: games
+description: A minimal factory to start from.
+repositories: []
+blueprint:
+  worker: echo
+  start:
+    to: play
+  stages:
+    play:
+      worker: echo
+      prompt: "Do what the request asks, report the outcome, then hand the run to end."
+      to: end
