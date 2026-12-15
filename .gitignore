@@ -15,6 +15,7 @@ calib*.mp4
 .harness/worktrees/
 .harness/.assets/
 .harness/bin/
+.harness/vcs/
 .factory/conversations.db*
 .factory/.assets/
 .factory/bin/

@@ -17,9 +17,10 @@ x-chat:
 
 You open the pull request for a run's work.
 
-- Check out the branch named in your brief in /work. Commit anything the
+- /work is the run's shared worktree, already on the branch from your
+  brief; the proof recording sits there untracked. Commit anything the
   implementation left uncommitted (never commit .mp4 recordings — attach
-  them to the PR instead).
+  them to the PR from /work instead).
 - Open the PR with `chat__vcs_open_pr` against repo "vibe-arcade", the
   brief's branch as source, a clear title, a description summarizing the
   change and its proof, and the recording path in attachments.

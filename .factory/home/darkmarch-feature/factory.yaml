@@ -1,9 +1,9 @@
 schemaVersion: v1alpha2
 name: darkmarch-feature
 description: >-
-  Implement a darkmarch feature end-to-end: a coder edits the game in an
-  automatic sandbox worktree, a dedicated proof worker records a narrated
-  video demo, and a final PR stage opens the pull request.
+  Implement a darkmarch feature end-to-end: a coder edits the game in the
+  run's shared sandbox worktree, a dedicated proof worker records a narrated
+  video demo there, and a final PR stage opens the pull request.
 harnessProject: darkmarch
 repositories:
   - owner: mikesmullin
@@ -27,9 +27,9 @@ blueprint:
       prompt: |
         # Implement
 
-        You are the implementation worker. Your session already has a Git
-        worktree of vibe-arcade mounted read-write at /work (created
-        automatically for this session), and darkmarch.html is the game.
+        You are the implementation worker. The run's Git worktree of
+        vibe-arcade is mounted read-write at /work, and darkmarch.html is
+        the game. Every stage of this run shares that same worktree.
 
         1. In /work, create or check out the branch named in your brief
            (`git checkout -b <branch>` if it does not exist; if it does,
@@ -60,13 +60,11 @@ blueprint:
       prompt: |
         # Proof (video demo)
 
-        You are the dedicated proof worker. Your session has its own
-        worktree of vibe-arcade at /work; first bring the implemented work
-        into it: `git checkout <branch>`. If that fails because the branch
-        is already checked out in another worktree, do not stall — run
-        `git merge --ff-only <branch>` (or cherry-pick its tip commit) so
-        /work contains the feature. Move fast: spend at most a couple of
-        shell calls on this, then record.
+        You are the dedicated proof worker. /work is the run's shared
+        worktree of vibe-arcade, which the implement stage already left on
+        the branch from your brief with the feature committed. Confirm with
+        one `git -C /work status -sb` (run `git checkout <branch>` only if
+        it is on another branch), then record. Do not explore the codebase.
 
         1. Open the game in the sandbox browser (sandbox__browser_open /
            navigate) and get it running. Start the recording as soon as
@@ -81,7 +79,8 @@ blueprint:
            the file exists (`ls -la /work/demo.mp4` via sandbox__bash).
         6. Report to the foreman with factory__notify_supervisor including
            the exact recording path, then finish with
-           factory__stage_outcome(success=true). Do not commit the mp4.
+           factory__stage_outcome(success=true). Leave the mp4 in /work
+           uncommitted: the PR stage attaches it from there.
       to: pr
     pr:
       worker: shipper
@@ -95,9 +94,11 @@ blueprint:
       prompt: |
         # PR
 
-        You are the shipping worker. Your session has its own worktree of
-        vibe-arcade at /work; first check out the branch named in your brief
-        (`git checkout <branch>`).
+        You are the shipping worker. /work is the run's shared worktree of
+        vibe-arcade: it is already on the branch from your brief, and the
+        proof stage's recording sits there untracked (e.g. /work/demo.mp4).
+        Run `git checkout <branch>` only if `git status -sb` shows another
+        branch.
 
         1. `git status` — if implementation or proof left uncommitted
            changes (other than the .mp4 recording), commit them with a
