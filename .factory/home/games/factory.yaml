@@ -1,13 +1,114 @@
 schemaVersion: v1alpha2
 name: games
-description: A minimal factory to start from.
-repositories: []
+description: >-
+  Implement a darkmarch feature end-to-end: a coder edits the game in the
+  run's shared sandbox worktree, a dedicated proof worker records a narrated
+  video demo there, and a final PR stage opens the pull request.
+harnessProject: darkmarch
+repositories:
+  - owner: mikesmullin
+    name: vibe-arcade
+workerDefaults:
+  model: local:swift-qwen4-35b-a3b-strata
 blueprint:
-  worker: echo
+  worker: foreman
   start:
-    to: play
+    to: implement
   stages:
-    play:
-      worker: echo
-      prompt: "Do what the request asks, report the outcome, then hand the run to end."
+    implement:
+      worker: coder
+      description: Implement the request in the sandbox worktree.
+      inputs: |-
+        request: The user's exact request.
+        branch: The branch name the coordinator assigns for this run.
+      outputs: |-
+        result: What was implemented, files changed, how it was tested.
+        branch: The branch carrying the committed work.
+      prompt: |
+        # Implement
+
+        You are the implementation worker. The run's Git worktree of
+        vibe-arcade is mounted read-write at /work, and darkmarch.html is
+        the game. Every stage of this run shares that same worktree.
+
+        1. In /work, create or check out the branch named in your brief
+           (`git checkout -b <branch>` if it does not exist; if it does,
+           `git checkout <branch>` and pull fast-forward).
+        2. Find the relevant game code (darkmarch.html and friends), read
+           before you write, and implement the request. Keep the change
+           scoped to the request; match existing style.
+        3. Test it in the sandbox browser: open the game
+           (sandbox__browser_open / navigate to the local file or served
+           page), play it with sandbox__browser_evaluate, and snapshot to
+           confirm the feature works and nothing else broke. Iterate until
+           it works.
+        4. Commit in /work: `git add -A && git commit -m "<concise summary>"`.
+           Do not open a PR — a later stage does that.
+        5. Report to the foreman with factory__notify_supervisor (what you
+           implemented, files changed, how you tested, branch name), then
+           finish with factory__stage_outcome(success=true) — or
+           success=false with the blocker in err.
+      to: proof
+    proof:
+      worker: coder-video
+      description: Record a narrated video demo of the implemented feature.
+      inputs: |-
+        branch: The branch carrying the implemented work.
+        feature: What to demonstrate.
+      outputs: |-
+        result: The recording path and what the demo shows.
+      prompt: |
+        # Proof (video demo)
+
+        You are the dedicated proof worker. /work is the run's shared
+        worktree of vibe-arcade, which the implement stage already left on
+        the branch from your brief with the feature committed. Confirm with
+        one `git -C /work status -sb` (run `git checkout <branch>` only if
+        it is on another branch), then record. Do not explore the codebase.
+
+        1. Open the game in the sandbox browser (sandbox__browser_open /
+           navigate) and get it running. Start the recording as soon as
+           the game is up — do not explore the codebase first.
+        2. Start a recording: sandbox__browser_recording_start with
+           path "/work/demo.mp4".
+        3. Narrate as you go with sandbox__browser_narrate (short present
+           tense lines: what is on screen, what you are about to do).
+        4. Play the game with sandbox__browser_evaluate so the new feature
+           is visibly exercised (spawn it, trigger it, show it working).
+        5. Stop the recording (sandbox__browser_recording_stop) and confirm
+           the file exists (`ls -la /work/demo.mp4` via sandbox__bash).
+        6. Report to the foreman with factory__notify_supervisor including
+           the exact recording path, then finish with
+           factory__stage_outcome(success=true). Leave the mp4 in /work
+           uncommitted: the PR stage attaches it from there.
+      to: pr
+    pr:
+      worker: shipper
+      description: Commit any remainder and open the pull request.
+      inputs: |-
+        branch: The branch carrying the implemented work.
+        recording: Path to the demo recording (attach, do not commit).
+        summary: What was implemented and proven.
+      outputs: |-
+        result: PR title/URL or the blocker.
+      prompt: |
+        # PR
+
+        You are the shipping worker. /work is the run's shared worktree of
+        vibe-arcade: it is already on the branch from your brief, and the
+        proof stage's recording sits there untracked (e.g. /work/demo.mp4).
+        Run `git checkout <branch>` only if `git status -sb` shows another
+        branch.
+
+        1. `git status` — if implementation or proof left uncommitted
+           changes (other than the .mp4 recording), commit them with a
+           concise message. Never commit the recording.
+        2. Open the pull request with chat__vcs_open_pr:
+           repo "vibe-arcade", sourceBranch <branch>, a clear title, a
+           description summarizing the change and how it was proven, and
+           attachments containing the recording path from the brief.
+        3. Report the PR result to the foreman with
+           factory__notify_supervisor, then finish with
+           factory__stage_outcome(success=true) — or success=false with the
+           blocker in err.
       to: end
