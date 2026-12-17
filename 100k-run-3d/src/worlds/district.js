@@ -13,8 +13,8 @@ import { createCoachDrone } from "../actors/coachDrone.js";
 import { Crowd } from "../actors/crowd.js";
 import { popIn, tween } from "../core/tween.js";
 import { PALETTE as P, QUAD_COLOR } from "../config.js";
-import { CHANNELS, CARD_BY_ID, HIRING, TARGET_MRR } from "../../../100k-run/src/data.js";
-import { money } from "../../../100k-run/src/engine.js";
+import { CHANNELS, CARD_BY_ID, HIRING, TARGET_MRR } from "../shared/data.js";
+import { money } from "../shared/engine.js";
 
 const SEASONS = [
   // [months of year], sky, grass, leaf, blossom leaf, weather

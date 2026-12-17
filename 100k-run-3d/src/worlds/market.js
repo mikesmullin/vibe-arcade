@@ -11,7 +11,7 @@ import { createCoachDrone } from "../actors/coachDrone.js";
 import { Crowd } from "../actors/crowd.js";
 import { popIn } from "../core/tween.js";
 import { PALETTE as P, QUAD_COLOR, hex } from "../config.js";
-import { CARD_BY_ID } from "../../../100k-run/src/data.js";
+import { CARD_BY_ID } from "../shared/data.js";
 
 // stall layout: a gentle arc facing the camera
 const SPOTS = [-2, -1, 0, 1, 2].map((i) => ({ x: i * 4.1, z: -2.4 + Math.abs(i) * Math.abs(i) * 0.5, rot: -i * 0.17 }));

@@ -1,7 +1,7 @@
 // Shared bits of game-flavoured markup.
 import { h, esc } from "./dom.js";
-import { QUADRANTS } from "../../../100k-run/src/data.js";
-import { money } from "../../../100k-run/src/engine.js";
+import { QUADRANTS } from "../shared/data.js";
+import { money } from "../shared/engine.js";
 import { QUAD_COLOR, hex } from "../config.js";
 
 export { money };

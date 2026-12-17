@@ -1,5 +1,5 @@
 // Coach + autoplay: reuses the 2D game's bot logic, rendered by our own UI.
-import { CoachBot, PlayBot, setBotApi } from "../../../100k-run/src/bots.js";
+import { CoachBot, PlayBot, setBotApi } from "../shared/bots.js";
 
 export function createAssist(session, ui) {
   const coach = new CoachBot(() => session.game);

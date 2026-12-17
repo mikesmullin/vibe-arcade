@@ -1,7 +1,7 @@
-// Run lifecycle around the shared rules engine (../../100k-run/src).
+// Run lifecycle around the shared rules engine (src/shared).
 // Anything that mutates the game (UI, coach, autoplay) calls sync() afterwards;
 // sync() diffs the state and emits what changed so 3D + audio can react.
-import { Game } from "../../../100k-run/src/engine.js";
+import { Game } from "../shared/engine.js";
 import { createEmitter } from "./events.js";
 
 function snapshot(g) {

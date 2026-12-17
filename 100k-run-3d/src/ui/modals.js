@@ -1,7 +1,7 @@
 // Mid-run dialogs: commit, campaign, price, pivot, sell, month report.
 import { h, button, modal, closeModal } from "./dom.js";
 import { action, statRow, money } from "./format.js";
-import * as D from "../../../100k-run/src/data.js";
+import * as D from "../shared/data.js";
 import { seasonOf } from "../worlds/district.js";
 
 const cancel = (label = "Cancel") => button(label, closeModal, { cls: "ghost" });

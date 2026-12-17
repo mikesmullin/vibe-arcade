@@ -3,7 +3,7 @@ import { h, button } from "../dom.js";
 import { action, quadBadge, statRow, money } from "../format.js";
 import { courses } from "./scout.js";
 import { drawChart } from "../chart.js";
-import * as D from "../../../../100k-run/src/data.js";
+import * as D from "../../shared/data.js";
 
 const TABS = [["grow", "Grow"], ["team", "Team"], ["numbers", "Numbers"], ["log", "Log"]];
 

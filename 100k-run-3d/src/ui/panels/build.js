@@ -2,7 +2,7 @@
 import { h } from "../dom.js";
 import { action, quadBadge, statTiles, money } from "../format.js";
 import { courses } from "./scout.js";
-import * as D from "../../../../100k-run/src/data.js";
+import * as D from "../../shared/data.js";
 
 export function buildPanel(ctx) {
   const { game } = ctx;

@@ -1,7 +1,7 @@
 // Side panel while scouting: market overview, or one card's dossier.
 import { h, button, toast } from "../dom.js";
 import { action, quadBadge, statTiles, money } from "../format.js";
-import * as D from "../../../../100k-run/src/data.js";
+import * as D from "../../shared/data.js";
 
 export function courses(ctx) {
   const { game } = ctx;

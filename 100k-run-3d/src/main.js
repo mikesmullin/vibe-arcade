@@ -20,8 +20,8 @@ import { initTooltips } from "./ui/tooltip.js";
 import * as modals from "./ui/modals.js";
 import * as screens from "./ui/screens.js";
 import { money } from "./ui/format.js";
-import * as D from "../../100k-run/src/data.js";
-import { initAbbr } from "../../100k-run/src/abbr.js";
+import * as D from "./shared/data.js";
+import { initAbbr } from "./shared/abbr.js";
 
 // canvas textures need the fonts before the first world is painted
 await Promise.all(['700 40px Fredoka', '600 20px Nunito'].map((f) => document.fonts.load(f))).catch(() => {});

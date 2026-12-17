@@ -1,6 +1,6 @@
 // Capital + MRR over the run, with the $100K target line.
-import { TARGET_MRR, MONTHS } from "../../../100k-run/src/data.js";
-import { money } from "../../../100k-run/src/engine.js";
+import { TARGET_MRR, MONTHS } from "../shared/data.js";
+import { money } from "../shared/engine.js";
 
 export function drawChart(canvas, history) {
   const ctx = canvas.getContext("2d");

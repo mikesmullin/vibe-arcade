@@ -6,7 +6,7 @@ import { buildPanel } from "./panels/build.js";
 import { growPanel } from "./panels/grow.js";
 import { audio } from "../audio/engine.js";
 import { seasonOf } from "../worlds/district.js";
-import * as D from "../../../100k-run/src/data.js";
+import * as D from "../shared/data.js";
 import { QUAD_COLOR, hex } from "../config.js";
 
 export function createHud(app) {

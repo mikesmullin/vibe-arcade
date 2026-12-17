@@ -2,7 +2,7 @@
 import { $, h, button } from "./dom.js";
 import { money, quadBadge } from "./format.js";
 import { drawChart } from "./chart.js";
-import * as D from "../../../100k-run/src/data.js";
+import * as D from "../shared/data.js";
 
 const root = () => $("#screens");
 const show = (el) => { root().replaceChildren(el); };
