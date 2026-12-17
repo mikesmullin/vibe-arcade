@@ -365,7 +365,6 @@ canvas.webgl{position:fixed;inset:0;display:block;z-index:0}
       <option value="mummy">Mummy</option>
       <option value="werewolf">Werewolf</option>
       <option value="banshee">Banshee</option>
-      <option value="gary">Evil Snail Gary</option>
       <option value="boss">Ember King</option>
     </select>
     <select id="pose-anim">
@@ -447,8 +446,6 @@ const ENEMY_CFG={
   mummy:{name:'Mummy', color:0xc4ae7c, accent:0x9a8a62, hp:132, dmg:32, speed:2.3, r:0.66, scale:1.2, xp:64, gold:[6,11], weapon:'none', ai:'mummy', deco:'wraps', eye:0xffb347, kbResist:0.25, deathCol:0xd8c9a0, mapCol:'#d8c48a'},
   werewolf:{name:'Werewolf', color:0x5a4a38, accent:0x2e2418, hp:98, dmg:29, speed:6.2, r:0.58, scale:1.24, xp:76, gold:[5,10], weapon:'claw', ai:'werewolf', deco:'wolf', eye:0xffc94a, kbResist:0.7, deathCol:0x8a7050, mapCol:'#c77a3a'},
   banshee:{name:'Banshee', color:0x6a94a4, accent:0xbfe0e8, hp:74, dmg:22, speed:4.2, r:0.5, scale:1.08, xp:68, gold:[4,9], weapon:'none', ai:'banshee', deco:'ghost', eye:0x9fe8ff, hover:0.42, deathCol:0x9fe8ff, mapCol:'#8fe8ff'},
-  /* ---- the slimy one: evil snail gary ---- */
-  gary:{name:'Evil Snail Gary', color:0x6f8a3e, accent:0xa8d84a, hp:118, dmg:24, speed:1.85, r:0.72, scale:1.18, xp:58, gold:[4,9], weapon:'none', ai:'gary', deco:'shell', eye:0xd8ff6a, kbResist:0.4, deathCol:0xa8d84a, mapCol:'#a8d84a'},
   boss:{name:'THE EMBER KING', color:0xc2481f, hp:640, dmg:46, speed:2.45, r:1.5, scale:2.55, xp:420, gold:[70,110], weapon:'sword', boss:true}
 };
 /* Difficulty tuning. Enemy offense is the lever the game was missing: the old
@@ -517,9 +514,7 @@ const AudioSys={
   /* crypt set voices */
   howl(o){ const p=o&&o.pos; this.tone({freq:196,slide:392,type:'triangle',dur:0.75,gain:0.26,pos:p}); this.tone({freq:294,slide:588,type:'sine',dur:0.8,gain:0.14,delay:0.05,pos:p}); this.noise({dur:0.7,freq:620,slide:1300,gain:0.09,q:2.4,pos:p}); },
   mummy(o){ const p=o&&o.pos; this.noise({dur:0.55,freq:240,slide:90,gain:0.2,type:'lowpass',pos:p}); this.tone({freq:74,slide:48,type:'sawtooth',dur:0.5,gain:0.2,pos:p}); },
-  wail(o){ const p=o&&o.pos; this.tone({freq:880,slide:520,type:'sine',dur:0.7,gain:0.2,pos:p}); this.tone({freq:660,slide:330,type:'triangle',dur:0.8,gain:0.14,delay:0.08,pos:p}); this.noise({dur:0.6,freq:1800,slide:700,gain:0.08,q:3,pos:p}); },
-  /* snail voice: a wet squelch under a low gurgle */
-  slime(o){ const p=o&&o.pos; this.noise({dur:0.44,freq:900,slide:170,gain:0.19,type:'lowpass',q:0.9,pos:p}); this.tone({freq:154,slide:68,type:'sine',dur:0.36,gain:0.13,pos:p}); }
+  wail(o){ const p=o&&o.pos; this.tone({freq:880,slide:520,type:'sine',dur:0.7,gain:0.2,pos:p}); this.tone({freq:660,slide:330,type:'triangle',dur:0.8,gain:0.14,delay:0.08,pos:p}); this.noise({dur:0.6,freq:1800,slide:700,gain:0.08,q:3,pos:p}); }
 };
 
 /* ---------- ambient — the tomb's living soundtrack ----------
@@ -911,7 +906,7 @@ function banner(text,cls){
 /* ---------- game state ---------- */
 const G={
   state:'title', cls:'crusader', selectedClass:'crusader',
-  player:null, enemies:[], loots:[], projectiles:[], rings:[], burns:[], slimes:[],
+  player:null, enemies:[], loots:[], projectiles:[], rings:[], burns:[],
   wave:0, kills:0, gold:0, time:0,
   streak:0, bestStreak:0,
   waveTimer:0, wavePending:false,
@@ -936,7 +931,6 @@ function makePlayer(classKey){
     potions:3, manaPotions:2, bloodT:0, bloodAura:null, bloodLight:null,
     attackCd:0, skillCd:0, dashCd:0, iFrames:0, dashTime:0, cdr:0,
     snareT:0, snareFactor:1, snareFx:null,
-    slimeT:0, slimeFactor:1,
     swingT:1, swingDur:cfg.swingDur||0.4, walkPhase:0, facing:0, pendingStrike:null,
     aim:new THREE.Vector3(0,0,10), moving:false, dead:false, isMage:cfg.weapon==='staff'
   };
@@ -1051,43 +1045,6 @@ function addEnemyDeco(b,cfg){
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x8fe8ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.24}));
     glow.scale.set(1.2,1.2,1); glow.position.y=1.25; b.group.add(glow); b.ghostGlow=glow;
     const light=new THREE.PointLight(0x7fd8ff,0.4,3.8,2); light.position.y=1.3; b.group.add(light); b.ghostLight=light;
-} else if(cfg.deco==='shell'){
-    /* Evil Snail Gary — no legs, just a foot: a spiral shell on its back, two
-       eyestalks, and a wet green mantle that glistens under the torchlight. */
-    b.legL.visible=false; b.legR.visible=false;
-    const flesh=new THREE.MeshStandardMaterial({color:cfg.color,roughness:0.44,metalness:0.05,emissive:0x1a2a08,emissiveIntensity:0.5});
-    const wet=new THREE.MeshStandardMaterial({color:cfg.accent,roughness:0.16,metalness:0.12,emissive:cfg.accent,emissiveIntensity:0.32,transparent:true,opacity:0.74});
-    const shellMat=new THREE.MeshStandardMaterial({color:0x8a6a3a,roughness:0.5,metalness:0.38,emissive:0x2a1a06,emissiveIntensity:0.45});
-    b.torso.material=flesh; b.chest.material=flesh;
-    b.head.material.color.set(0x9ab060); b.head.material.roughness=0.46; b.head.material.metalness=0.05;
-    // the foot — a low, wide slab of muscle where the legs were
-    const foot=new THREE.Mesh(new THREE.SphereGeometry(0.52,14,10),wet);
-    foot.scale.set(1.06,0.34,1.5); foot.position.set(0,0.2,-0.14); b.group.add(foot); b.foot=foot;
-    // the shell — stacked whorls curling back into a spiral
-    const shell=new THREE.Group(); shell.position.set(0,1.1,-0.4); b.group.add(shell); b.shell=shell;
-    for(let i=0;i<5;i++){
-      const k=i/4, rr=0.5-0.33*k;
-      const whorl=new THREE.Mesh(new THREE.TorusGeometry(rr,0.15-0.072*k,7,16),shellMat);
-      whorl.position.set(Math.cos(k*2.3)*0.07,Math.sin(k*2.3)*0.07,-0.04-i*0.1);
-      shell.add(whorl);
-    }
-    const apex=new THREE.Mesh(new THREE.ConeGeometry(0.15,0.42,8),shellMat);
-    apex.position.set(0.07,0.07,-0.6); apex.rotation.x=-1.15; shell.add(apex);
-    // eyestalks — stems with a bead on the end, they sway as it crawls
-    b.stalks=[];
-    for(const sx of [-1,1]){
-      const stalk=new THREE.Group(); stalk.position.set(sx*0.15,1.74,0.06); b.group.add(stalk);
-      const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,0.44,6),flesh);
-      stem.position.y=0.22; stalk.add(stem);
-      const bead=new THREE.Mesh(new THREE.SphereGeometry(0.075,8,7),new THREE.MeshBasicMaterial({color:cfg.eye}));
-      bead.position.y=0.45; stalk.add(bead);
-      stalk.rotation.z=-sx*0.22; b.stalks.push(stalk);
-    }
-    const eyeGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:cfg.eye,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.34}));
-    eyeGlow.scale.set(0.62,0.42,1); eyeGlow.position.set(0,1.66,0.34); b.group.add(eyeGlow); b.eyeGlow=eyeGlow;
-    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:cfg.accent,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.18}));
-    glow.scale.set(1.5,1.1,1); glow.position.y=0.35; b.group.add(glow); b.slimeGlow=glow;
-    const light=new THREE.PointLight(0x9fd84a,0.42,4.4,2); light.position.y=0.8; b.group.add(light); b.slimeLight=light;
 }
 }
 function makeEnemy(type,x,z,elite){
@@ -1122,7 +1079,6 @@ function makeEnemy(type,x,z,elite){
     summonT:rand(3.5,5.5), mendT:rand(4,6),
     grabCd:rand(1.6,2.8), grabT:0, howlCd:rand(3.2,5.2), howlT:0, pounceCd:rand(2.2,3.6), pounceT:0, pounceHit:false, pounceDir:null,
     wailCd:rand(1.8,3.2), wailT:0, rageT:0, hoverY:cfg.hover||0,
-    slimeCd:rand(0.25,0.5), sludgeCd:rand(2.4,3.8), sludgeT:0,
     phase:1, frenzy:0, summonTimer:0, burnTimer:0, slamR:4.35, emberT:0,
     bar:document.createElement('div'), lastHit:0, showBar:false
   };
@@ -1162,7 +1118,6 @@ function spawnWave(){
     const min=w>=10?4:3;
     for(let i=0;i<min;i++) spawnEnemyAt(w>=10?(i%2?'imp':'ghoul'):(i%2?'skeleton':'ghoul'),pickSpawnPos(),false);
     if(w>=8) spawnEnemyAt('acolyte',pickSpawnPos(),false);   // ranged escort guards the king
-    if(w>=10) spawnEnemyAt('gary',pickSpawnPos(),false); // the slimy one bogs the escort down
     if(w>=15) spawnEnemyAt('werewolf',pickSpawnPos(),false); // the pack answers the king
     if(w>=20) spawnEnemyAt('banshee',pickSpawnPos(),false);
     toast('The Ember King awakens…');
@@ -1174,7 +1129,6 @@ function spawnWave(){
     if(w===3) toast('MUMMY — its grip binds you. Break away.');
     if(w===4) toast('STALKER — it lunges. Sidestep the charge.');
     if(w===4) toast('WEREWOLF — howls, then pounces. Keep moving.');
-    if(w===6) toast('EVIL SNAIL GARY — it paves the floor with slime. Do not stand in it.');
     if(w===6) toast('NECROMANCER — raises the dead. Kill it first.');
     if(w===6) toast('BANSHEE — wails a fan of spectral bolts.');
     if(w===3||w===7||w===9||w===13||w===17||w===21){ // elite wave
@@ -1198,7 +1152,6 @@ function waveComp(w){
   if(w>=3) swap('mummy',Math.min(2,1+Math.floor((w-3)/3)),['skeleton','ghoul']);
   if(w>=4) swap('stalker',Math.min(2,1+Math.floor((w-4)/4)),['imp','ghoul']);
   if(w>=4) swap('werewolf',Math.min(3,1+Math.floor((w-4)/3)),['imp','ghoul','skeleton']);
-  if(w>=5) swap('gary',Math.min(2,1+Math.floor((w-5)/4)),['skeleton','ghoul']);
   if(w>=6) swap('necromancer',1,['brute','ghoul']);
   if(w>=6) swap('banshee',Math.min(2,1+Math.floor((w-6)/4)),['skeleton','acolyte']);
   return comp;
@@ -1412,15 +1365,6 @@ function applySnare(p,dur,factor){
   floatText(p.group.position,'BOUND','hurt');
   spawnParticles(p.group.position.clone().setY(1.0),0xd8c9a0,12,{speed:2.2,life:0.5,size:0.9,grav:1.2});
   AudioSys.mummy({pos:{x:p.group.position.x,y:1.0,z:p.group.position.z}});
-}
-/* snail slime: the same bog-down as a snare, but green — gary's coating sticks */
-function sludgePlayer(p){
-  if(!p||p.dead) return;
-  p.slimeT=Math.max(p.slimeT,2.4);
-  p.slimeFactor=Math.min(p.slimeFactor,0.62);
-  floatText(p.group.position,'SLUDGED','hurt');
-  spawnParticles(p.group.position.clone().setY(0.9),0xa8d84a,12,{speed:2.0,life:0.5,size:0.95,grav:1.6});
-  AudioSys.slime({pos:{x:p.group.position.x,y:1.0,z:p.group.position.z}});
 }
 function addXP(v){
   const p=G.player;
@@ -1662,7 +1606,6 @@ function checkWave(){
 function nextWave(){
   G.enemies=[];
   clearBurns();
-  clearSlimes();
   G.wave++;
   G.wavePending=false;
   spawnWave();
@@ -1676,7 +1619,6 @@ function resetCombatState(){
   for(const p of G.projectiles){ scene.remove(p.mesh); } G.projectiles=[];
   for(const r of G.rings){ scene.remove(r.mesh); } G.rings=[];
   clearBurns();
-  clearSlimes();
 }
 
 
@@ -1780,7 +1722,7 @@ function updatePlaying(dt){
   G.time+=dt;
   // wave timer
   if(G.wavePending){ G.waveTimer-=dt; if(G.waveTimer<=0||G.loots.length===0){ G.wavePending=false; openShop(); } }
-  if(p.dead){ G.deathT+=dt; if(G.deathT>=1.3){ showDeathScreen(); } updateBurns(dt); updateSlimes(dt); updateParticles(dt); updateCamera(dt); updateTorches(dt); return; }
+  if(p.dead){ G.deathT+=dt; if(G.deathT>=1.3){ showDeathScreen(); } updateBurns(dt); updateParticles(dt); updateCamera(dt); updateTorches(dt); return; }
   // aim
   if(G.ai) runAI(dt);
   raycaster.setFromCamera({x:canvasNDC.x,y:canvasNDC.y},camera);
@@ -1798,8 +1740,6 @@ function updatePlaying(dt){
   let speed=p.speed;
   if(p.snareT>0){ p.snareT=Math.max(0,p.snareT-dt); if(p.snareT<=0) p.snareFactor=1; }
   if(p.snareT>0) speed*=p.snareFactor;
-  if(p.slimeT>0){ p.slimeT=Math.max(0,p.slimeT-dt); if(p.slimeT<=0) p.slimeFactor=1; }
-  if(p.slimeT>0) speed*=p.slimeFactor;
   if(p.snareFx){
     p.snareFx.visible=p.snareT>0;
     if(p.snareFx.visible){ p.snareFx.rotation.y+=dt*2.4; p.snareFx.children.forEach((m,i)=>{ m.rotation.z=Math.sin(G.time*3+i)*0.18; }); }
@@ -1869,7 +1809,6 @@ function updatePlaying(dt){
   updateBloodlust(dt);
   updateRings(dt);
   updateBurns(dt);
-  updateSlimes(dt);
   updateParticles(dt);
   updateTorches(dt);
   updateCamera(dt);
@@ -2261,43 +2200,6 @@ function updateSpecialEnemy(e,dt,dx,dz,d){
       if(e.parts.ghostGlow){ e.parts.ghostGlow.material.opacity=0.3+Math.sin(G.time*3)*0.06; e.parts.ghostGlow.scale.set(1.2,1.2,1); }
       if(e.wailCd<=0&&d<11&&!p.dead){ e.state='wailWind'; e.wailT=0.55; AudioSys.cast({pos:{x:e.x,y:1.35,z:e.z}}); }
     }
-
-  } else if(kind==='gary'){
-    /* Evil Snail Gary — the slowest thing in the tomb and it does not need to be
-       fast: it paves the floor with slime that bogs you down, and when you are
-       close enough to smell it, it drenches you so you cannot slip its grip. */
-    e.slimeCd=Math.max(0,e.slimeCd-dt);
-    e.sludgeCd=Math.max(0,e.sludgeCd-dt);
-    if(e.state==='sludgeWind'){
-      e.sludgeT-=dt;
-      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,2.3,dt*9);
-      if(e.parts.eyeGlow) e.parts.eyeGlow.material.opacity=0.6+0.4*Math.sin(G.time*20);
-      if(e.parts.slimeGlow) e.parts.slimeGlow.material.opacity=0.34+0.2*Math.sin(G.time*18);
-      if(e.parts.slimeLight) e.parts.slimeLight.intensity=0.85;
-      walk(0,0,e.speed);
-      if(e.sludgeT<=0){
-        e.state='chase'; e.sludgeCd=rand(3.2,4.4);
-        e.parts.arm.rotation.x=-1.0;
-        AudioSys.slime({pos:{x:e.x,y:1.0,z:e.z}});
-        spawnRing(e.x,e.z,0xa8d84a,2.3);
-        spawnSlime(e.x,e.z,1.5);
-        spawnParticles(new THREE.Vector3(e.x,0.7,e.z),0xa8d84a,14,{speed:2.6,life:0.55,size:1.1,grav:2.2});
-        if(!p.dead&&d<e.r+1.7){ damagePlayer(e.dmg); sludgePlayer(p); shake(0.2); }
-      }
-    } else {
-      if(d>e.r+1.0) walk(dx/dd,dz/dd,e.speed);
-      else walk(0,0,e.speed);
-      e.parts.arm.rotation.x=lerp(e.parts.arm.rotation.x,-0.3+Math.sin(G.time*1.4+e.walkPhase)*0.07,dt*5);
-      if(e.slimeCd<=0){ e.slimeCd=rand(0.42,0.62); spawnSlime(e.x,e.z,0.95); }
-      if(Math.random()<dt*3) spawnParticles(new THREE.Vector3(e.x,0.22,e.z),0x8fc44a,1,{speed:0.6,life:0.5,size:0.7,grav:0.3,upBias:0.5});
-      if(e.sludgeCd<=0&&d<e.r+1.9&&!p.dead){ e.state='sludgeWind'; e.sludgeT=0.7; AudioSys.slime({pos:{x:e.x,y:1.1,z:e.z}}); }
-    }
-    if(e.parts.shell) e.parts.shell.rotation.z=Math.sin(G.time*1.7+e.walkPhase)*0.06;
-    if(e.parts.stalks) for(let i=0;i<e.parts.stalks.length;i++){ e.parts.stalks[i].rotation.z=(i?1:-1)*(0.22+Math.sin(G.time*2.4+i)*0.13); }
-    if(e.parts.slimeGlow&&e.state!=='sludgeWind') e.parts.slimeGlow.material.opacity=0.18+Math.sin(G.time*2.6+e.walkPhase)*0.04;
-    if(e.parts.slimeLight&&e.state!=='sludgeWind') e.parts.slimeLight.intensity=0.42;
-    if(e.parts.eyeGlow&&e.state!=='sludgeWind') e.parts.eyeGlow.material.opacity=0.4;
-    e.group.position.y=Math.abs(Math.sin(e.walkPhase))*0.045;   // a crawl, not a stride
   }
 }
 function updateEnemies(dt){
@@ -2590,40 +2492,6 @@ function clearBurns(){
   G.burns=[];
 }
 
-/* ---------- the snail's trail ----------
-   Evil Snail Gary paves the floor with slime. Patches are harmless on their
-   own — they just bog the champion down while he stands in them, which is what
-   makes a slow mob dangerous: you cannot outrun it, you can only route around
-   it. Same lifecycle as the burn zones (decals on the floor, faded out). */
-const SLIME_LIFE=5.5, SLIME_MAX=64, SLIME_OP=0.42;
-function spawnSlime(x,z,r){
-  r=r||0.95;
-  const mesh=new THREE.Mesh(new THREE.CircleGeometry(r,20),new THREE.MeshBasicMaterial({color:0x8fd23f,transparent:true,opacity:SLIME_OP,depthWrite:false}));
-  mesh.rotation.x=-Math.PI/2; mesh.position.set(x,0.045,z); scene.add(mesh);
-  G.slimes.push({x,z,r,t:0,life:SLIME_LIFE*(r>1.2?1.5:1),mesh});
-  while(G.slimes.length>SLIME_MAX){ scene.remove(G.slimes[0].mesh); G.slimes.shift(); }
-}
-function updateSlimes(dt){
-  const p=G.player;
-  for(let i=G.slimes.length-1;i>=0;i--){
-    const s=G.slimes[i];
-    s.t+=dt;
-    const k=s.t/s.life;
-    if(k>=1){ scene.remove(s.mesh); G.slimes.splice(i,1); continue; }
-    s.mesh.material.opacity=SLIME_OP*(1-k*k)*(0.86+0.14*Math.sin(G.time*3+s.x));
-    s.mesh.scale.setScalar(1+0.05*Math.sin(G.time*2.2+s.z));
-    if(p&&!p.dead&&dist2d(s.x,s.z,p.group.position.x,p.group.position.z)<s.r-0.12){
-      p.slimeT=Math.max(p.slimeT,0.34);
-      p.slimeFactor=Math.min(p.slimeFactor,0.7);
-      if(Math.random()<dt*6) spawnParticles(new THREE.Vector3(p.group.position.x,0.3,p.group.position.z),0x8fc44a,1,{speed:0.8,life:0.4,size:0.8,grav:-0.6});
-    }
-  }
-}
-function clearSlimes(){
-  for(const s of G.slimes) scene.remove(s.mesh);
-  G.slimes=[];
-}
-
 function updateProjectiles(dt){
   for(let i=G.projectiles.length-1;i>=0;i--){
     const pr=G.projectiles[i];
@@ -2768,10 +2636,6 @@ function drawMinimap(){
   for(const b of G.burns){
     mmCtx.strokeStyle=b.ignited?'#ff7a2a':'#c04a20'; mmCtx.lineWidth=1.4;
     mmCtx.beginPath(); mmCtx.arc(w2(b.x),w2(b.z),Math.max(2,b.r*s),0,TAU); mmCtx.stroke();
-  }
-  for(const sl of G.slimes){
-    mmCtx.fillStyle='rgba(143,196,74,0.32)';
-    mmCtx.beginPath(); mmCtx.arc(w2(sl.x),w2(sl.z),Math.max(1.6,sl.r*s*0.8),0,TAU); mmCtx.fill();
   }
   for(const e of G.enemies){
     if(e.dying>0) continue;
@@ -2934,7 +2798,7 @@ $('btn-abandon').addEventListener('click',()=>{ AudioSys.ui(); quitToTitle(); })
 $('btn-descend').addEventListener('click',()=>{ AudioSys.ui(); closeShop(); });
 
 /* ============================================================
-   POSE TOOL — ?pose=<model>  (crusader/rogue/mage/skeleton/ghoul/imp/brute/acolyte/stalker/necromancer/mummy/werewolf/banshee/gary/boss)
+   POSE TOOL — ?pose=<model>  (crusader/rogue/mage/skeleton/ghoul/imp/brute/acolyte/stalker/necromancer/mummy/werewolf/banshee/boss)
    ============================================================ */
 let POSE=null;
 let poseRig=null, poseGround=null;
@@ -2946,7 +2810,7 @@ function poseKey(char,animCache){
   if(m==='inv') return 'skeleton';
   return m;
 }
-function poseModels(){ return ['crusader','rogue','mage','skeleton','ghoul','imp','brute','acolyte','stalker','necromancer','mummy','werewolf','banshee','gary','boss']; }
+function poseModels(){ return ['crusader','rogue','mage','skeleton','ghoul','imp','brute','acolyte','stalker','necromancer','mummy','werewolf','banshee','boss']; }
 function buildPoseModel(name){
   if(POSE&&POSE.parts) scene.remove(POSE.parts.group);
   const model=poseKey(name);
@@ -3532,7 +3396,7 @@ const Demo={
     this.marks.slice().forEach(m=>this.unmark(m.id));
     this.cap(null); this.hl('#blood-buff',false); this.hl('#orb-hp',false);
     const bp=document.getElementById('bal-panel'); if(bp) bp.classList.remove('on');
-    dbg.autoSwing(false); clearBurns(); clearSlimes(); this.unduck(); this.running=false; return true;
+    dbg.autoSwing(false); clearBurns(); this.unduck(); this.running=false; return true;
   }
 };
 
@@ -3578,7 +3442,6 @@ Object.assign(dbg,{
     return {x:+b.x.toFixed(2),z:+b.z.toFixed(2),r:b.r,delay:b.delay,dmg:b.dmg};
   },
   burns(){ return G.burns.map(b=>({x:+b.x.toFixed(2),z:+b.z.toFixed(2),r:b.r,ignited:b.ignited,t:+b.t.toFixed(2),life:+b.life.toFixed(2)})); },
-  slimes(){ return G.slimes.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2),r:s.r,t:+s.t.toFixed(2),life:+s.life.toFixed(2)})); },
   slamNow(){ const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null; e.slamTimer=0; return e.state; },
   slamTelegraph(t){
     const e=G.enemies.find(o=>o.boss&&o.dying===0); if(!e) return null;
@@ -3608,7 +3471,7 @@ Object.assign(dbg,{
     Demo.clear(); Demo.running=true; Demo.duck();
     if(G.state!=='playing') document.getElementById('btn-start').click();
     d.ai(false); d.god(true); d.hold(false); d.xpLock(true); d.lootLock(true);
-    d.clearEnemies(); d.clearLoot(); clearBurns(); clearSlimes();
+    d.clearEnemies(); d.clearLoot(); clearBurns();
     G.wave=5;
     d.tp(0,3.6); d.pin(0,3.6); d.hp(Math.round(G.player.maxHp*0.85));
     d.bossAt(0,0.2);

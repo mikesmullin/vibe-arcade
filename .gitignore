@@ -10,15 +10,7 @@ artman/__pycache__/
 demo-*.mp4
 calib*.mp4
 .frames/
-.harness/conversations.db*
-.harness/media/
-.harness/worktrees/
-.harness/.assets/
-.harness/bin/
-.harness/vcs/
-.factory/conversations.db*
-.factory/.assets/
-.factory/bin/
-.factory/home/*/*/.git/
 .env
 *.log
+.harness/
+.factory/

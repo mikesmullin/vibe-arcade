@@ -1,6 +1,0 @@
-# Teams and activities for this deployment, defined exclusively on the
-# filesystem (not in conversations.db). One entry per team; activities are
-# the labels grouped under it.
-- team: home
-  activities:
-    - games
