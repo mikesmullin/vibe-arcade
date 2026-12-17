@@ -1,0 +1,9 @@
+# MCP servers enabled per team->activity.
+apiVersion: chat/v1
+kind: McpScope
+metadata:
+  team: home
+  activity: games
+spec:
+  enabled:
+    - sandbox

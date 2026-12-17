@@ -1,0 +1,3 @@
+apiVersion: chat/v1
+kind: Config
+port: 3040

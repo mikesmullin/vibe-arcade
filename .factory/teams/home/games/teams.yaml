@@ -1,0 +1,13 @@
+apiVersion: chat/v1
+kind: Team
+metadata:
+  team: home
+  activity: games
+spec:
+  activities:
+    - games
+  members:
+    - user: Mike
+      role: admin
+    - user: demo
+      role: member

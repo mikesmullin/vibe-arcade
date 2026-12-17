@@ -13,4 +13,12 @@ calib*.mp4
 .env
 *.log
 .harness/
-.factory/
+.factory/*
+!.factory/*.yaml
+!.factory/teams/
+.factory/teams/**
+!.factory/teams/**/
+!.factory/teams/**/*.yaml
+!.factory/teams/**/*.md
+!.factory/teams/**/.gitignore
+.factory/teams/**/.git/

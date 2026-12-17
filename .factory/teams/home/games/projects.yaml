@@ -1,0 +1,16 @@
+apiVersion: chat/v1
+kind: Project
+metadata:
+  team: home
+  activity: games
+spec:
+  projects:
+  - name: darkmarch
+    workspaceRoot: /workspace/vibe-arcade
+    worktree:
+      repoId: r3d7314f330188547
+      branchPattern: chat/{{hex}}
+      pathPattern: ''
+    soul: We are working specifically on the darkmarch game (only) within this repo.
+    agents:
+    - coder

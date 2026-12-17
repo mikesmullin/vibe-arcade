@@ -1,0 +1,24 @@
+apiVersion: chat/v1
+kind: Worker
+metadata:
+  team: home
+  activity: games
+  name: foreman
+spec:
+  workerRole: foreman
+  model: local:swift-qwen4-35b-a3b-basalt
+  reasoning: ''
+  models: []
+  env: {}
+  parallelTools: true
+  goals: ''
+  memory: ''
+  engagement: engaged
+  starters: []
+  isolation: host
+  accentColor: '#e9af2e'
+  icon: hard-hat
+  tools:
+    chat__ask: always
+    factory__stage_outcome: always
+    factory__transit_blueprint: always

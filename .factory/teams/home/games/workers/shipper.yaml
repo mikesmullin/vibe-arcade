@@ -1,0 +1,33 @@
+apiVersion: chat/v1
+kind: Worker
+metadata:
+  team: home
+  activity: games
+  name: shipper
+spec:
+  workerRole: worker
+  mcp:
+  - sandbox
+  model: local:swift-qwen4-35b-a3b-basalt
+  reasoning: ''
+  models: []
+  env: {}
+  parallelTools: true
+  goals: ''
+  memory: ''
+  engagement: engaged
+  starters: []
+  maxTurns: 0
+  containerFile: /workspace/models/sbox/headed/Containerfile
+  isolation: sandbox
+  accentColor: '#427be0'
+  icon: boat
+  tools:
+    chat__vcs_open_pr: always
+    chat__vcs_pr_detach: always
+    codemode: always
+    factory__notify_supervisor: always
+    factory__stage_outcome: always
+    factory__transit_blueprint: always
+    sandbox__bash: always
+    sandbox__read: always

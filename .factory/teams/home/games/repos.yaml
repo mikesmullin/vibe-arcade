@@ -1,0 +1,9 @@
+apiVersion: chat/v1
+kind: Repo
+metadata:
+  team: home
+  activity: games
+spec:
+  repositories:
+    - name: vibe-arcade
+      path: /workspace/vibe-arcade

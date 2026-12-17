@@ -1,0 +1,40 @@
+apiVersion: chat/v1
+kind: Worker
+metadata:
+  team: home
+  activity: games
+  name: coder-video
+spec:
+  workerRole: worker
+  mcp:
+  - sandbox
+  model: local:swift-qwen4-35b-a3b-basalt
+  reasoning: ''
+  models: []
+  env: {}
+  parallelTools: true
+  goals: ''
+  memory: ''
+  engagement: engaged
+  starters: []
+  maxTurns: 0
+  containerFile: /workspace/models/sbox/headed/Containerfile
+  isolation: sandbox
+  accentColor: '#ff596b'
+  icon: video
+  tools:
+    codemode: always
+    factory__notify_supervisor: always
+    factory__stage_outcome: always
+    factory__transit_blueprint: always
+    sandbox__bash: always
+    sandbox__browser_evaluate: always
+    sandbox__browser_fullscreen: always
+    sandbox__browser_narrate: always
+    sandbox__browser_navigate: always
+    sandbox__browser_open: always
+    sandbox__browser_recording_start: always
+    sandbox__browser_recording_stop: always
+    sandbox__browser_snapshot: always
+    sandbox__browser_wait_for: always
+    sandbox__read: always

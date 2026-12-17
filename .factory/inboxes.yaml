@@ -1,0 +1,6 @@
+apiVersion: chat/v1
+kind: Inbox
+metadata:
+  team: home
+  activity: games
+spec: {}

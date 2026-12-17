@@ -1,0 +1,44 @@
+apiVersion: chat/v1
+kind: Worker
+metadata:
+  team: home
+  activity: games
+  name: coder
+  description: Sandboxed coder
+spec:
+  workerRole: worker
+  mcp:
+  - sandbox
+  model: local:swift-qwen4-35b-a3b-basalt
+  reasoning: xhigh
+  models: []
+  env: {}
+  parallelTools: true
+  goals: ''
+  memory: ''
+  engagement: engaged
+  starters: []
+  accentColor: '#a78bfa'
+  icon: code
+  maxTurns: 0
+  containerFile: /workspace/models/sbox/headed/Containerfile
+  isolation: sandbox
+  tools:
+    codemode: always
+    factory__notify_supervisor: always
+    factory__stage_outcome: always
+    factory__transit_blueprint: always
+    sandbox__bash: always
+    sandbox__browser_act: always
+    sandbox__browser_close: always
+    sandbox__browser_dialog: always
+    sandbox__browser_evaluate: always
+    sandbox__browser_list: always
+    sandbox__browser_navigate: always
+    sandbox__browser_open: always
+    sandbox__browser_resize: always
+    sandbox__browser_snapshot: always
+    sandbox__browser_status: always
+    sandbox__browser_wait_for: always
+    sandbox__read: always
+    sandbox__write: always
