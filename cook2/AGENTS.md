@@ -1,5 +1,17 @@
 # AGENTS.md — vibe-arcade (code assistant)
 
+> **Note (2026-12-17):** this guide lives at `cook2/AGENTS.md`. Path conventions
+> for the instructions below: `assets/`, `artman/`, `soundman/`, `docs/` are
+> relative to this directory (`cook2/`) and are correct as written. The game file
+> is `cook2/index.html`, so `cook2.html?debug` / `?pose=…` below means the dev URL
+> `/cook2/index.html?debug`. `tmp/LESSONS.md` is at the workspace root (one level
+> up). `server.mjs` now lives in `cook2/` beside this file, but its `ROOT` is the
+> workspace root, so `npm start` (run from `cook2/`) still serves and lists every
+> game. The workspace was reorganized into
+> per-game subfolders: other games live at `<name>/index.html` (`boss.html` /
+> `boss2.html` → `mars/boss.html` / `mars/boss2.html`), and shared libs
+> (`three.min.js`, `playroomkit.js`) were copied into each dependent game.
+
 You are the **code assistant**. You own everything except `artman/` and
 `soundman/` — notably `cook2.html`, `assets/`, and this file. Never write
 inside `artman/` or `soundman/`.

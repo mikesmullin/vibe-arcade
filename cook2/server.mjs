@@ -3,7 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
+// ROOT is the workspace root (parent of cook2/), so the server still fronts
+// every game subfolder even though it lives in cook2/.
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const LOCK_PATH = path.join(ROOT, 'server.lock');
@@ -67,25 +69,26 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 }
 
 function listGames() {
-  return fs
-    .readdirSync(ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
-    .map((entry) => {
-      const file = entry.name;
-      const full = path.join(ROOT, file);
-      const html = fs.readFileSync(full, 'utf8');
-      const titleMatch = html.match(/<title>([^<]*)<\/title>/i);
-      const title = titleMatch ? titleMatch[1].trim() : file;
-      const stat = fs.statSync(full);
-      return {
-        file,
-        href: `/${encodeURIComponent(file)}`,
-        title,
-        bytes: stat.size,
-        mtime: stat.mtime,
-      };
-    })
-    .sort((a, b) => a.title.localeCompare(b.title) || a.file.localeCompare(b.file));
+  const games = [];
+  for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name.startsWith('.')) continue;
+    if (entry.name === 'node_modules' || entry.name === 'tmp') continue;
+    const index = path.join(ROOT, entry.name, 'index.html');
+    if (!fs.existsSync(index)) continue;
+    const html = fs.readFileSync(index, 'utf8');
+    const titleMatch = html.match(/<title>([^<]*)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].trim() : entry.name;
+    const stat = fs.statSync(index);
+    games.push({
+      file: `${entry.name}/index.html`,
+      href: `/${encodeURIComponent(entry.name)}/index.html`,
+      title,
+      bytes: stat.size,
+      mtime: stat.mtime,
+    });
+  }
+  return games.sort((a, b) => a.title.localeCompare(b.title) || a.file.localeCompare(b.file));
 }
 
 function formatSize(bytes) {

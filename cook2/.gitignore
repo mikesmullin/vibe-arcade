@@ -1,0 +1,10 @@
+node_modules/
+server.lock
+artman/.venv/
+artman/out/*/raw/
+artman/scratch/
+artman/__pycache__/
+
+# Plans
+.obsidian/
+*.canvas
