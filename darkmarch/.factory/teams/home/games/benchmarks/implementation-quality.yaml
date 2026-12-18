@@ -1,0 +1,8 @@
+apiVersion: chat/v1
+kind: BenchmarkSuite
+name: implementation-quality
+description: Checks that implementation work is focused and includes test evidence.
+scopeMode: task
+correctnessJudge: implementation-quality
+configs:
+  - local:swift-qwen4-35b-a3b-strata

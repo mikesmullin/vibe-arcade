@@ -1,3 +1,4 @@
 apiVersion: chat/v1
 kind: Config
-port: 3040
+port: 3020
+bind: 0.0.0.0

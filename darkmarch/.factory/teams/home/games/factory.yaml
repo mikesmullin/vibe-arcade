@@ -58,7 +58,7 @@ blueprint:
         branch: The branch carrying the implemented work.
         feature: What to demonstrate.
       outputs: |-
-        result: The recording path and what the demo shows.
+        result: What the demo shows.
       prompt: |
         # Proof (video demo)
 
@@ -71,25 +71,25 @@ blueprint:
         1. Open the game in the sandbox browser (sandbox__browser_open /
            navigate) and get it running. Start the recording as soon as
            the game is up — do not explore the codebase first.
-        2. Start a recording: sandbox__browser_recording_start with
-           path "/work/demo.mp4".
+        2. Start a recording: sandbox__browser_recording_start (the default
+           path under /work is fine).
         3. Narrate as you go with sandbox__browser_narrate (short present
            tense lines: what is on screen, what you are about to do).
         4. Play the game with sandbox__browser_evaluate so the new feature
            is visibly exercised (spawn it, trigger it, show it working).
-        5. Stop the recording (sandbox__browser_recording_stop) and confirm
-           the file exists (`ls -la /work/demo.mp4` via sandbox__bash).
-        6. Report to the foreman with factory__notify_supervisor including
-           the exact recording path, then finish with
-           factory__stage_outcome(success=true). Leave the mp4 in /work
-           uncommitted: the PR stage attaches it from there.
+        5. Stop the recording (sandbox__browser_recording_stop). The
+           recording is detected and attached to the run's artifacts
+           automatically — there is no upload or manual attachment step.
+        6. Report to the foreman with factory__notify_supervisor (what the
+           demo shows), then finish with
+           factory__stage_outcome(success=true). Do not commit the
+           recording.
       to: pr
     pr:
       worker: shipper
       description: Commit any remainder and open the pull request.
       inputs: |-
         branch: The branch carrying the implemented work.
-        recording: Path to the demo recording (attach, do not commit).
         summary: What was implemented and proven.
       outputs: |-
         result: PR title/URL or the blocker.
@@ -97,18 +97,17 @@ blueprint:
         # PR
 
         You are the shipping worker. /work is the run's shared worktree of
-        vibe-arcade: it is already on the branch from your brief, and the
-        proof stage's recording sits there untracked (e.g. /work/demo.mp4).
-        Run `git checkout <branch>` only if `git status -sb` shows another
+        vibe-arcade, already on the branch from your brief. Run
+        `git checkout <branch>` only if `git status -sb` shows another
         branch.
 
-        1. `git status` — if implementation or proof left uncommitted
-           changes (other than the .mp4 recording), commit them with a
-           concise message. Never commit the recording.
+        1. `git status` — commit any uncommitted source changes with a
+           concise message. Never commit a recording.
         2. Open the pull request with chat__vcs_open_pr:
-           repo "vibe-arcade", sourceBranch <branch>, a clear title, a
-           description summarizing the change and how it was proven, and
-           attachments containing the recording path from the brief.
+           repo "vibe-arcade", sourceBranch <branch>, a clear title, and a
+           description summarizing the change and how it was proven.
+           Artifacts from this run (including the demo recording) are
+           listed on the PR automatically — do not attach them manually.
         3. Report the PR result to the foreman with
            factory__notify_supervisor, then finish with
            factory__stage_outcome(success=true) — or success=false with the

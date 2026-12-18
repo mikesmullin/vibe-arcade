@@ -6,7 +6,7 @@ metadata:
   name: foreman
 spec:
   workerRole: foreman
-  model: local:swift-qwen4-35b-a3b-basalt
+  model: local:qwen4-35b-a3b-basalt
   reasoning: ''
   models: []
   env: {}
@@ -19,6 +19,8 @@ spec:
   accentColor: '#e9af2e'
   icon: hard-hat
   tools:
+    chat__download_artifact: always
+    chat__upload_artifact: always
     chat__ask: always
     factory__stage_outcome: always
     factory__transit_blueprint: always

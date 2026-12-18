@@ -1,0 +1,6 @@
+apiVersion: chat/v1
+kind: Sandbox
+metadata:
+  name: videobox
+spec:
+  image: sbox-video:latest

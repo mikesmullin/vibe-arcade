@@ -8,7 +8,7 @@ spec:
   workerRole: worker
   mcp:
   - sandbox
-  model: local:swift-qwen4-35b-a3b-basalt
+  model: local:qwen4-35b-a3b-basalt
   reasoning: ''
   models: []
   env: {}
@@ -18,11 +18,13 @@ spec:
   engagement: engaged
   starters: []
   maxTurns: 0
-  containerFile: /workspace/models/sbox/headed/Containerfile
+  sandbox: desktop
   isolation: sandbox
   accentColor: '#427be0'
   icon: boat
   tools:
+    chat__download_artifact: always
+    chat__upload_artifact: always
     chat__vcs_open_pr: always
     chat__vcs_pr_detach: always
     codemode: always

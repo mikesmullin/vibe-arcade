@@ -9,7 +9,7 @@ spec:
   workerRole: worker
   mcp:
   - sandbox
-  model: local:swift-qwen4-35b-a3b-basalt
+  model: local:qwen4-35b-a3b-basalt
   reasoning: xhigh
   models: []
   env: {}
@@ -21,9 +21,11 @@ spec:
   accentColor: '#a78bfa'
   icon: code
   maxTurns: 0
-  containerFile: /workspace/models/sbox/headed/Containerfile
+  sandbox: desktop
   isolation: sandbox
   tools:
+    chat__download_artifact: always
+    chat__upload_artifact: always
     codemode: always
     factory__notify_supervisor: always
     factory__stage_outcome: always

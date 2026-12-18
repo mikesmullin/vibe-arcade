@@ -5,6 +5,6 @@
 !**/state.json
 !bin/**
 !.gitignore
-media/
+artifacts/
 vcs/
 worktrees/
