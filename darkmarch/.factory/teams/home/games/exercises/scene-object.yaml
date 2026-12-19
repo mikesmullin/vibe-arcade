@@ -1,0 +1,9 @@
+apiVersion: chat/v1
+kind: Exercise
+metadata:
+  name: scene-object
+spec:
+  prompt: |
+    we are imagining a real-life Scene {{rng}};
+    imagine the objects (living or non-living) in it,
+    then describe one to me.

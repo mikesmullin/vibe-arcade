@@ -1,0 +1,24 @@
+apiVersion: chat/v1
+kind: Benchmark
+metadata:
+  name: Scene object
+  description: Compare local swift vs OpenRouter DeepSeek on describing a chosen object from a scene.
+spec:
+  trials: 3
+  blueprint:
+    worker: solver
+  benchmarks:
+  - name: Baseline
+    workers:
+    - worker: solver
+      model: local:swift-qwen4-35b-a3b-basalt
+  - name: Candidate
+    workers:
+    - worker: solver
+      model: openrouter:deepseek
+  exercises:
+  - scene-object
+  judges:
+  - mammal
+  - reptile
+  - inanimate
