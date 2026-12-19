@@ -3,6 +3,7 @@ name: mammal
 description: Checks whether the chosen object is a mammal.
 scopeMode: task
 model: local:swift-qwen4-35b-a3b-basalt
+selfImprovement: true
 labels:
 - value: pass
   description: The chosen object is a mammal.

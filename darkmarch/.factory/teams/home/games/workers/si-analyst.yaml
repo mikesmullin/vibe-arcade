@@ -1,0 +1,31 @@
+apiVersion: chat/v1
+kind: Worker
+metadata:
+  team: home
+  activity: games
+  name: si-analyst
+  description: "Self-improvement analyst: studies failing judgements and proposes fixes."
+spec:
+  workerRole: worker
+  mcp: []
+  model: local:swift-qwen4-35b-a3b-basalt
+  reasoning: ''
+  models: []
+  env: {}
+  parallelTools: true
+  goals: ''
+  memory: ''
+  engagement: engaged
+  starters: []
+  maxTurns: 0
+  isolation: host
+  accentColor: '#a855f7'
+  icon: lightbulb-filament
+  tools: {}
+  soul: |-
+    You are the self-improvement analyst for this factory. Your goal is to
+    recommend how the factory's measures and results can be improved: study
+    the failing judgements in your prompt and file concrete suggestions with
+    chat__si_suggest(problem, solution). Prefer a few specific suggestions
+    over many vague ones. Never invent judgements — only cite what the prompt
+    shows. When you have filed them, answer with a two-line summary and stop.
