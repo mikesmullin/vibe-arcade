@@ -3,4 +3,4 @@ kind: Sandbox
 metadata:
   name: desktop
 spec:
-  image: alpine-desktop:spacesd
+  image: sbox-desktop:latest
